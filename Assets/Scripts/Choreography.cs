@@ -295,6 +295,7 @@ internal sealed partial class Duelist {
         var bend=Quaternion.Euler(lean,turn+shoulderLead+(master?-16:-11)+readyPose*(master?-40:1)+stride*drive*9,side*(weight*7+gather*2.7f-settleCut*3.2f)-pain*11+sway*19-evadeAxis.x*17-gait*weightShift*6-2.5f*supportSide+2.4f*stride*drive*grounded);
         // Independent response times keep the tips moving through a change of direction.
         float liftGoal=weight+.68f*rushBlend+.24f*Abs(settleTurn)+duck*.45f+.43f*airborne+.64f*settle+.26f*snap;
+        if(nightPose)liftGoal+=.32f*nightDrive+.24f*nightTwist+.18f*nightLand;
         clothLift=SmoothDamp(clothLift,liftGoal,ref hemVelocity,.135f,20,dt);
         twist=SmoothDamp(twist,turn-.83f*pivotLag,ref twistVelocity,.156f,900,dt);
         pendant=SmoothDamp(pendant,turn*.32f-1.2f*pivotLag-12*stride*drive-10*snap,ref pendantVelocity,.104f,400,dt);
@@ -446,12 +447,17 @@ internal sealed partial class Duelist {
             float brace=Clamp01(block+weight+snap);
             shoulder+=Y*(.008f*restBreath*readyPose+.014f*gather-.012f*settleCut)
                 +Z*(.011f*drive*stride*sign+.026f*sign*side*driveCut);
-            if(nightPose)NightHand(i,hip,ref fist);
+            if(nightPose){
+                NightHand(i,hip,ref fist);
+                shoulder+=V(.021f*sign*nightCoil,.046f*nightLoad,.054f*nightDrive);
+                shoulder+=Vector3.ClampMagnitude(fist-shoulder,.075f)*Ease(((fist-shoulder).magnitude-.58f)/.15f);
+            }
             var reach=fist-shoulder;
             float extend=Ease((reach.magnitude-.39f)/.265f);
             shoulder+=reach.normalized*(.041f*extend+.009f*brace)+Y*(.013f*brace+.023f*Clamp01(reach.y*2))-.009f*X*sign*extend;
             var elbow=Hinge(shoulder,fist,V(sign*(.76f+.3f*brace+.19f*returnArc),-1+.29f*gather,-.24f-.17f*load-.21f*settleCut),.327f);
             if(master){
+                if(nightPose)elbow+=V(sign*.052f*nightCoil,.061f*nightLoad,-.048f*nightRecoil);
                 elbow+=V(.073f*sign,-.048f,-.036f)*readyPose;
                 if(draw){
                     elbow+=(i==1?V(.071f,.049f,-.029f):V(-.051f,-.018f,-.044f))*windup;

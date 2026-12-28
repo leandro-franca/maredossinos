@@ -97,11 +97,11 @@ public sealed partial class Duel {
     double observedHeal,counterUntil;
     int Stage;
     float sprintLeft,restLeft,flightTime;
-    static readonly string[] Robes={"252032","138E98","D62E24"};
+    internal const string InitialRobe="252032";
     void SetStage(int value){
         Stage=value;ResetPursuit();sprintLeft=restLeft=flightTime=0;
-        b.art.Dye(Robes[Stage]);
-        b.model.Dye(Robes[Stage]);
+        b.art.Dye(InitialRobe);
+        b.model.Dye(InitialRobe);
     }
     void Progress(){
         int phase=training?0:b.hp*10<=b.maxHp*4?2:b.hp*10<=b.maxHp*7?1:0;

@@ -21,6 +21,7 @@ public sealed partial class Duel {
         b.hp=0;StartRitual();
         foreach(int sec in new[]{5,12,17,22,25}){
             now=ritualStart+sec;RitualTick(false);Photo("scene"+sec);
+            if(sec==5||sec==25)Check(b.art.NightTone==Meadow.Tint(sec==5?InitialRobe:"660611").linear,"eclipse tint");
         }
         RitualTick(true);
         Check(p.hp==43&&potions==1&&balance==62&&b.hp==250&&final,"resources");
@@ -64,6 +65,11 @@ public sealed partial class Duel {
             }
         }
         foreach(bool mode in new[]{false,true}){
+            savio=mode;ResetFight();
+            for(int phase=0;phase<3;phase++){
+                SetStage(phase);
+                Check(b.art.NightTone==Meadow.Tint(InitialRobe).linear,"robe "+phase);
+            }
             savio=mode;ResetFight();SetStage(2);b.hp=1;b.stun=now+1;
             b.T.position=p.T.position+F*1.6f;PlayerCut();now=p.hit;Resolve(p,b);
             Check(ritual&&!Done,"true transition");

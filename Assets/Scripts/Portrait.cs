@@ -190,6 +190,12 @@ internal sealed partial class Duelist {
                 open*=uncover*(1.08f-.21f*narrow);
                 focus=Clamp01(focus+.17f*narrow);
             }
+            if(nightPose){
+                float closed=Ease((nightTime-12.6f)/.69f)*(1-Ease((nightTime-17.6f)/1.54f));
+                open*=1-.949f*closed-.15f*nightLoad;
+                focus=Clamp01(focus+.46f*nightDrive+.26f*Ease((nightTime-22)/2));
+                strain=Clamp01(strain+.63f*closed+.22f*nightLand);
+            }
             eyes.localScale=V(1,Max(.064f,open*(1-.13f*impactFocus-.11f*tension)),1);
             eyes.localPosition=V(.0018f*tracking,-.0016f*strain,0);
             brows.localPosition=V(0,.006f-.012f*focus+.009f*strain+.004f*reveal+.0014f*glanceBeat-.0036f*impactFocus-.0031f*tension,0);

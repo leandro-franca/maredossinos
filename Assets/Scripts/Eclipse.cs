@@ -145,17 +145,21 @@ public sealed partial class Duel {
             Vector3 eye=center-towardSun*(3.35f-1.87f*close+2.26f*pull+1.75f*reveal)
                 +Vector3.Cross(U,towardSun)*(1.34f-.66f*close-1.62f*pull-.26f*reveal)
                 +U*(1.52f-.38f*close-.28f*pull+.44f*reveal);
+            float look=EaseScene((t-21.4f)/2.9f)*(1-EaseScene((t-24.5f)/1.6f));
+            eye+=towardSun*(look*.76f)+U*(look*.135f);
+            target+=U*(look*.21f);
             var back=EaseScene((t-26)/1.62f);
             tr.SetPositionAndRotation(Vector3.Lerp(Vector3.Lerp(cameraIn,eye,start),tr.position,back),
                 Quaternion.Slerp(Quaternion.Slerp(rotationIn,Quaternion.LookRotation(target-eye),start),tr.rotation,back));
             cam.fieldOfView=Lerp(Lerp(fovIn,39-4*close+12*pull,start),cam.fieldOfView,back);
         }else if(locked&&!Done){
             float rise=NightHeight(now);
-            float frameTarget=Max(rise,family==4?1.1f:family==3?.62f:0);
+            float lead=family<0?0:beat.lift*EaseScene(BeatProgress(now)*3)*Clamp01((float)(b.hit-now)*4);
+            float frameTarget=Max(Max(rise,lead*.67f),family==4?1.1f:family==3?.62f:0);
             nightFraming=Lerp(nightFraming,frameTarget,1-Exp(-Min(.05f,Time.unscaledDeltaTime)*rate*(frameTarget>nightFraming?9:4)));
             cam.fieldOfView+=nightFraming*3;
             tr.position-=tr.forward*(nightFraming*.51f);
-            if(family==4){
+            if(family==4||rise>.46f){
                 var aim=Vector3.Lerp(p.T.position,b.T.position,.56f)+U*(1.24f+rise*.49f);
                 tr.rotation=Quaternion.Slerp(tr.rotation,Quaternion.LookRotation(aim-tr.position),.28f*Clamp01(nightFraming));
             }
@@ -177,7 +181,7 @@ public sealed partial class Duel {
             float fade=1-(float)(now-trail.when[before])/.134f;
             if(fade<=0||(trail.blade[at]-trail.blade[before]).sqrMagnitude>4)break;
             for(int line=0;line<3;line++){
-                float v=1-line*.092f;
+                float v=1-line*.127f;
                 var a=Vector3.Lerp(trail.guard[at],trail.blade[at],v);
                 var z=Vector3.Lerp(trail.guard[before],trail.blade[before],v);
                 Stroke(a,z,line==0?.023f:.125f,new Color(1,line==0?.16f:.014f,.05f,fade*(line==0?1:.39f)));
@@ -185,8 +189,49 @@ public sealed partial class Duel {
             at=before;
         }
     }
+    // Reuse the batched stroke mesh. All displacements use the duel clock, including slow practice.
+    void MoonDust(){
+        float t=ritual?SceneTime:(float)(now-nightStart)+28;
+        Vector3 center=b.T.position;
+        for(int i=0;i<46;i++){
+            float u=Repeat(i*.618f+t*(.071f+.003f*(i%9)),1);
+            float angle=i*2.4f+.44f*u;
+            var leaf=center+new Vector3(Cos(angle)*(2+i%6)-u*1.4f,.13f+u*2.7f,Sin(angle)*(2+i%6));
+            Stroke(leaf,leaf+new Vector3(-.067f,.022f*Sin(i+t*6),.024f),.012f,new Color(.61f,.8f,1,blueHour*.71f*Sin(PI*u)));
+        }
+        float age=(float)(now-burst);
+        if(final&&hitKind==1&&!blood&&age>=0&&age<.21f){
+            float q=age/.21f;
+            for(int i=0;i<17;i++){
+                var dir=cam.transform.right*Cos(i*2.4f)+U*Sin(i*2.4f)+cam.transform.forward*.32f;
+                var shard=origin+dir*((.41f+.16f*(i%4))*q)-U*(.22f*q*q);
+                Stroke(shard,shard+dir*(.107f*(1-q)),.024f,new Color(1,.038f,.021f,1.58f*(1-q)));
+            }
+        }
+        if(!final||family<0)return;
+        float progress=BeatProgress(now);
+        if(family==4&&beat.flank!=0&&progress>.37f&&progress<1){
+            float weight=Sin(PI*(progress-.37f)/.63f);
+            for(int i=1;i<=3;i++){
+                Vector3 shade=Vector3.Lerp(center,departure,i*.086f)+U*.9f;
+                var c=new Color(.89f,.012f,.047f,.31f*weight/i);
+                Stroke(shade-U*.59f,shade+U*.5f+b.T.forward*.19f,.21f,c);
+                Stroke(shade+b.T.right*.23f,shade-b.T.right*.69f+U*.47f,.055f,c);
+            }
+        }
+        float land=(float)(now-b.hit);
+        if(land<0||land>.35f||beat.lift<.4f&&!beat.fall)return;
+        float part=land/.35f;
+        for(int k=0;k<23;k++){
+            float a=k*2.4f;
+            var v=new Vector3(Sin(a),0,Cos(a));
+            var mote=center+v*(.28f+part*(.84f+.17f*(k%6)))+U*(.05f+.24f*Sin(part*PI));
+            Stroke(mote,mote+.19f*v,.058f,new Color(.75f,.66f,.57f,.58f*(1-part)));
+        }
+    }
     void NightFX(){
         if(!ritual&&!final)return;
+        MoonDust();
         Vector3 right=Vector3.Cross(U,towardSun),up=(U-.145f*towardSun).normalized;
         if(blueHour>.5f){
             float intensity=EaseScene((blueHour-.5f)*2);
@@ -204,6 +249,8 @@ public sealed partial class Duel {
                 var a=b.art.Edge(i,.12f);var tip=b.art.Edge(i,1.69f);
                 var red=new Color(1,.001f,.005f,1.46f);
                 Stroke(a,tip,.035f,red);
+                float glow=.5f+.5f*Sin((float)now*6+i*PI);
+                Stroke(a,tip,.058f,new Color(.89f,.008f,.015f,.27f+.29f*glow));
                 float gleam=Repeat((float)now*1.17f+i*.51f,1);
                 Stroke(Vector3.Lerp(a,tip,gleam),Vector3.Lerp(a,tip,Min(1,gleam+.14f)),.016f,new Color(1,.28f,.17f,1.5f));
                 if(ritual){
@@ -221,7 +268,7 @@ public sealed partial class Duel {
                 }
                 else crimsonTrails[i].count=0;
                 for(int j=0;j<12;j++){
-                    float f=Repeat(j*.179f+Time.time*.9f,1);
+                    float f=Repeat(j*.179f+(float)now*.9f,1);
                     var point=Vector3.Lerp(a,tip,f)+Vapor(j,f)*.11f;
                     Stroke(point,point+U*.045f,.012f,new Color(1,.018f,.04f,1-f));
                 }

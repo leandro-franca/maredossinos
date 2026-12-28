@@ -131,6 +131,9 @@ public sealed partial class Duel {
         if(a.flank!=0)foley.PlayOneShot(cues[3],.24f);
         if(a.fall||family==4&&index==9)foley.PlayOneShot(pulse,.41f);
         if(a.ray)foley.PlayOneShot(cues[6],.23f);
+        if(family==1&&a.spin!=0)foley.PlayOneShot(cues[3],.21f);
+        if(family==2&&index==5)foley.PlayOneShot(cues[2],.31f);
+        if(family==0&&index==2)foley.PlayOneShot(pulse,.26f);
     }
     float BeatProgress(double t)=>Clamp01((float)((t-b.start)/(b.hit-b.start)));
     float NightHeight(double t){

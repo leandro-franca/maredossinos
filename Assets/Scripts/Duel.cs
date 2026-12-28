@@ -290,6 +290,7 @@ public sealed partial class Duel : MonoBehaviour {
             bool perfect=!Evading(t)&&guard.Deflect(t);
             detail=(perfect?"Desvio":Blocking(t)?"Bloqueio":"Acerto")+"   •   "+(t-guard.Pressed>2?"sem defesa":((t-guard.Pressed)*1000).ToString("0")+" ms");
             if(perfect){
+                if(final)b.art.Repel();
                 p.parried=b.deflected=t;chain++;parries++;longest=Max(longest,chain);p.block=t+.18;b.flash=t+.115;
                 Impact(true,false);Message("APAROU   × "+chain,.38);
                 Pressure(b,training||lab?0:21);
