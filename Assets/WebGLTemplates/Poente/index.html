@@ -12,6 +12,18 @@ section{position:relative;aspect-ratio:16/9;background:radial-gradient(circle at
 <script src="Build/{{{ LOADER_FILENAME }}}"></script>
 <script>
 const byId=id=>document.getElementById(id),game=byId('game'),start=byId('start'),wide=byId('wide'),bar=byId('bar'),msg=byId('status');
+// Embedded browsers can reject pointer lock until the player clicks inside the canvas.
+if(game.requestPointerLock){
+ const nativeLock=game.requestPointerLock.bind(game);
+ let retry=false;
+ game.requestPointerLock=(...args)=>{
+   try{
+     const attempt=nativeLock(...args);
+     if(attempt)return attempt.then(()=>{retry=false},()=>{retry=true});
+   }catch(e){retry=true}
+ };
+ game.addEventListener('pointerdown',()=>{if(retry&&!document.pointerLockElement){retry=false;game.requestPointerLock()}});
+}
 game.oncontextmenu=e=>e.preventDefault();
 game.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
 game.addEventListener('keydown',e=>{if(['Tab','Space','F1','F3','F4','F5','F6','F7','F8','F9','F10','F11'].includes(e.code)&&!e.ctrlKey&&!e.altKey&&!e.metaKey)e.preventDefault()});
