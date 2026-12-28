@@ -1,0 +1,303 @@
+
+using UnityEngine;
+using static UnityEngine.Mathf;
+namespace MareDosSinos {
+internal sealed partial class Duelist {
+    readonly Transform[] twins=new Transform[2];
+    bool nightPose;
+    float nightStep,nightLoad,nightReach,nightLand,nightTwist,nightRecoil,nightScale=1,nightSag;
+    int nightCombo,nightIndex;
+    float previousRobe=-1;
+    static readonly Color emberRobe=Meadow.Tint("D62E24").linear,duskRobe=Meadow.Tint("660611").linear;
+    readonly Vector2[] hairLag=new Vector2[HairRows],hairSpeed=new Vector2[HairRows];
+    
+    
+    float nightTime,kneeling,windUp,slash,releaseNight,spinNight;
+    readonly Vector3[] previousWrist=new Vector3[2],previousAxis=new Vector3[2];
+    float poseBlend;
+    Quaternion previousBend,previousGaze,renderBend,renderGaze;
+    Vector3 previousHip,renderHip;
+    bool cachePose,hasPose;
+    
+    Duel.Beat cutNight;
+    public Vector3 Edge(int i,float distance)=>twins[i].TransformPoint(Y*distance);
+    public void SetNight(float t,Duel.Beat cut,float u,float toImpact,bool live,int move,int index,float speed,float recovery){
+        nightCombo=move;nightIndex=index;nightScale=speed;
+        float tint=Ease((t-13.42f)/6.54f);
+        if(previousRobe!=tint){
+            previousRobe=tint;robeTone=Color.Lerp(emberRobe,duskRobe,tint);silk.SetVector("_Robe",robeTone);
+        }
+        float elapsed=Max(0,-toImpact);
+        nightSag=live?Ease(elapsed/.082f)*(1-Ease((elapsed-.09f)/Max(.2f,recovery*.8f))):0;
+        nightLoad=live?Ease(u/.32f)*(1-Ease((u-.45f)/.38f)):0;
+        nightReach=live?Ease((.22f-toImpact)/.22f)*(1-Ease((elapsed-.048f)/.27f)):0;
+        nightLand=live?Clamp01(cut.lift)*Ease((.07f-toImpact)/.125f)*(1-Ease((elapsed-.055f)/.29f)):0;
+        nightRecoil=live?Ease(elapsed/.083f)*(1-Ease((elapsed-.12f)/.23f)):0;
+        nightStep=cut.side!=0?cut.side:(index%2==0?1:-1);
+        nightTwist=live?Sin(PI*Ease((u-.14f)/.86f)):0;
+        if(!twins[0])ForgePair();
+        nightPose=true;nightTime=t;cutNight=cut;
+        poseBlend=live?Ease(u/(move==2?.41f:.33f)):1;
+        cachePose=poseBlend>=1;
+        if(cachePose&&hasPose){
+            previousHip=renderHip;previousBend=renderBend;previousGaze=renderGaze;
+        }
+        if(poseBlend>=1||t<28){
+            for(int i=0;i<2;i++){
+                previousWrist[i]=twins[i].localPosition;
+                previousAxis[i]=twins[i].localRotation*Y;
+            }
+        }
+        kneeling=Ease(t/1.7f)*(1-Ease((t-17.4f)/4.3f));
+        windUp=live?Ease(u/(move==4?.46f:.54f)):0;
+        slash=Ease(1-toImpact/.16f)*.5f+Ease(-toImpact/.09f)*.5f;
+        releaseNight=live?1-Ease((-toImpact-.055f)/.29f):0;
+        spinNight=cut.spin*Ease((u-.04f)/.78f);
+        for(int i=0;i<2;i++){
+            float grow=Ease((t-18.8f-i*.36f)/3.82f);
+            twins[i].gameObject.SetActive(grow>0);
+            twins[i].localScale=V(Min(1,grow*6),grow,Min(1,grow*6));
+        }
+    }
+    void ForgePair(){
+        for(int i=0;i<2;i++){
+            var forge=New(rig,"Carmesim "+i);
+            forge.Rings("350D21",10,(-.22f,.019f,.019f,0),(.11f,.026f,.024f,0));
+            forge.Rings("7E0612",10,(.06f,.041f,.042f,0),(.087f,.095f,.058f,0),(.111f,.033f,.025f,0));
+            forge.Rings("AC0014",6,(.1f,.035f,.022f,0),(.32f,.055f,.018f,0),(.91f,.041f,.013f,.016f),(1.57f,.032f,.01f,.064f),(1.7f,.001f,.001f,.105f));
+            forge.Cord("FF3940",.008f,V(.034f,.11f,0),V(.05f,.32f,0),V(.038f,.91f,.016f),V(.031f,1.57f,.064f),V(0,1.7f,.105f));
+            twins[i]=forge.Bake();
+        }
+        PrepareHair();
+    }
+    public void EndNight(){
+        if(!nightPose)return;
+        previousRobe=-1;hasPose=false;
+        System.Array.Clear(hairLag,0,HairRows);System.Array.Clear(hairSpeed,0,HairRows);
+        streamer.gameObject.SetActive(false);nightPose=false;rig.localRotation=Quaternion.identity;
+        foreach(var tr in twins)tr.gameObject.SetActive(false);
+        hairRoot.gameObject.SetActive(false);braid[0].gameObject.SetActive(true);
+        DyeHair(0);
+    }
+    void NightBody(ref Vector3 hip,ref Quaternion bend,ref Quaternion gaze){
+        float bow=kneeling*(1-.76f*Ease((nightTime-4)/3)+.65f*Ease((nightTime-13)/.44f));
+        float load=windUp*releaseNight;
+        float bowRise=Ease((nightTime-17.2f)/2.25f)*(1-Ease((nightTime-19.48f)/2.42f));
+        float stagger=Clamp01(flinch);
+        float swing=nightStep*(nightReach-nightLoad*.86f);
+        hip+=V(.063f*swing+.037f*bowRise,-.39f*kneeling-(cutNight.low?.23f:.064f)*load
+            -.086f*nightLoad-.112f*nightLand-.06f*nightSag,.11f*nightReach-.085f*nightLoad-.05f*nightRecoil);
+        bow+=.28f*bowRise;
+        float turn=cutNight.side*load*(44-83*slash);
+        float spread=Ease((nightTime-19)/4)*(1-Ease((nightTime-24)/3));
+        float dashLean=nightCombo==4?nightTwist*14:0;
+        float waist=nightCombo==2?nightStep*nightTwist*15:0;
+        float arc=cutNight.pitch<0?17*nightLoad-13*nightReach:14*nightReach;
+        float swaySide=nightStep*(nightLoad*5-nightReach*8)+nightRecoil*4;
+        float pose=5+bow*43+load*(7+8*slash)-14*spread+arc+dashLean+nightLand*12+nightSag*7;
+        if(cutNight.fall)pose-=21*nightLoad;
+        var special=Quaternion.Euler(pose,turn-9+waist+nightRecoil*nightStep*12,swaySide);
+        bend=nightTime>=28?Quaternion.Slerp(special,bend,Max(stagger,nightCombo<0?.45f:0)):special;
+        gaze=Quaternion.Euler(bow*6-10*spread-.61f*arc-.42f*dashLean+nightLand*5,-turn*.71f+6-waist*.6f,-swaySide*.46f);
+        if(hasPose&&poseBlend<1){
+            hip=Vector3.Lerp(previousHip,hip,poseBlend);
+            bend=Quaternion.Slerp(previousBend,bend,poseBlend);
+            gaze=Quaternion.Slerp(previousGaze,gaze,poseBlend);
+        }
+        renderHip=hip;renderBend=bend;renderGaze=gaze;hasPose=true;
+        rig.localRotation=Quaternion.AngleAxis(spinNight,Y);
+    }
+    public float MotionSpeed=>nightPose?nightScale:1;
+    void NightFoot(int sign,float jump,ref Vector3 ankle,ref float support){
+        if(nightTime<28){
+            ankle.z+=sign*.25f*kneeling;
+            support=0;return;
+        }
+        if(nightCombo<0)return;
+        float lead=sign==nightStep?1:0;
+        float lift=jump>.01f?Clamp01(jump/.64f):0;
+        ankle.z+=lead*(.17f*nightReach+.14f*nightSag-.126f*nightLoad)
+            -(1-lead)*(.18f*nightLoad+.16f*nightReach)+lift*(lead*.21f-.17f);
+        ankle.y+=lift*(.19f+.12f*lead)+.055f*nightTwist*lead;
+        ankle.x+=sign*((cutNight.low?.16f:.063f)*nightLoad+.063f*nightLand);
+        support*=1-Max(lift,Max(nightTwist,nightReach));
+        if(cutNight.spin!=0)support=0;
+    }
+    // Sample the same wrist and blade path for the rig and the swept hit test.
+    static void CutAxis(Duel.Beat cut,int sign,float phase,out Vector3 grip,out Vector3 dir){
+        float angle=(.5f-phase)*(cut.low?3.04f:cut.pitch>60?2.49f:2.76f);
+        float side=Sin(angle);
+        var plane=V(sign*Cos(cut.pitch*Deg2Rad),Sin(cut.pitch*Deg2Rad),0);
+        dir=(Z*Cos(angle)+side*plane+Y*(cut.low?-.065f:-.025f)).normalized;
+        grip=V(sign*(cut.side==0?.19f:.13f),cut.low?-.26f:.246f,.145f)+dir*.427f;
+        // Raise the backswing and keep the point clear of the ground on recovery.
+        if(!cut.low){
+            grip.y+=.102f*Abs(side);
+            dir.y=Max(dir.y,-.37f);
+            dir.Normalize();
+        }
+    }
+    public void MarkPath(Duel.Beat cut,System.Action<Vector3,Vector3,float,Color> line){
+        for(int s=-1;s<=1;s+=2){
+            if(cut.side!=0&&s!=cut.side)continue;
+            for(int j=-4;j<=4;j++){
+                CutAxis(cut,s,.5f+j*(cut.ray?.008f:.066f),out var g,out var axis);
+                g.y+=.85f;
+                line(root.TransformPoint(g),root.TransformPoint(g+axis*(cut.ray?9:1.7f)),.016f,new Color(.1f,.8f,1,.68f));
+            }
+        }
+    }
+    public bool Touches(Vector3 point,Duel.Beat cut){
+        Vector3 local=root.InverseTransformPoint(point);
+        for(int s=-1;s<=1;s+=2){
+            if(cut.side!=0&&s!=cut.side)continue;
+            for(int j=-4;j<=4;j++){
+                CutAxis(cut,s,.5f+j*(cut.ray?.008f:.066f),out var g,out var dir);
+                g.y+=.85f;
+                var tip=g+dir*(cut.ray?9:1.7f);
+                Vector3 test=local;
+                Vector3 a=g; a.y=0;var v=tip-g;v.y=0;
+                var q=Vector3.Lerp(g,tip,Clamp01(Vector3.Dot(local-a,v)/Max(.00001f,v.sqrMagnitude)));
+                test.y=Clamp(q.y,.22f,1.73f);
+                if((q-test).sqrMagnitude<.34f*.34f)return true;
+            }
+        }
+        return false;
+    }
+    void NightHand(int i,Vector3 hip,ref Vector3 fist){
+        int s=i*2-1;
+        float t=nightTime;
+        float raised=Ease((t-8)/3.4f),thrust=Ease((t-13.1f)/.48f);
+        float spread=Ease((t-16)/6);
+        float flourish=spread*(1-Ease((t-23)/3.6f));
+        Vector3 rest=V(.36f*s+.26f*s*flourish,.04f+.38f*flourish,.29f);
+        Vector3 blade=V(.77f*s,-.39f+.56f*flourish,.42f).normalized;
+        float outward=Ease((t-18.4f-i*.38f)/2.8f)*(1-Ease((t-22.1f)/3.45f));
+        blade=Vector3.Slerp(blade,V(s*.58f,.8f,-.1f).normalized,outward*.74f);
+        rest+=V(-s*.09f,.2f,-.07f)*outward;
+        bool active=cutNight.side==s||cutNight.side==0;
+        if(!active){
+            rest+=V(s*.147f,.16f,-.29f)*nightReach+V(-.12f*s,.21f,.145f)*nightLoad;
+            blade=Vector3.Slerp(blade,V(.46f*s,.18f,-.86f).normalized,nightReach*.84f);
+        }
+        if(active&&releaseNight>0){
+            CutAxis(cutNight,s,slash,out var g,out var axis);
+            if(cutNight.low)g.y+=.088f;
+            if(cutNight.fall){
+                g=Vector3.Lerp(g,V(.16f*s,.76f,.24f),nightLoad);
+                axis=Vector3.Slerp(axis,V(.21f*s,.92f,.31f).normalized,nightLoad);
+            }
+            if(nightCombo==2)g+=V(.025f*s,.058f,-.04f)*nightTwist;
+            if(nightCombo==0&&nightIndex==2)g.x+=.118f*s*nightLoad;
+            if(nightCombo==4&&nightIndex==7)g.z-=.16f*nightLoad;
+            rest=Vector3.Lerp(rest,g,windUp*releaseNight);
+            blade=Vector3.Slerp(blade,axis,windUp*releaseNight);
+            if(cutNight.side==0&&cutNight.pitch>60){
+                blade=(blade+X*(s*(.36f*nightLoad-.145f*nightReach))).normalized;
+            }
+        }
+        var front=V(.04f,.13f,.72f-.36f*thrust);
+        var steel=Vector3.Lerp(V(.29f,.28f,.45f),front,raised);
+        var steelDir=Vector3.Slerp(V(.12f,-.87f,.44f).normalized,V(-.06f,-.028f,-1).normalized,raised);
+        var torso=rig.InverseTransformPoint(body.TransformPoint(V(.02f,.13f,.31f)));
+        steelDir=Vector3.Slerp(steelDir,rig.InverseTransformDirection(body.TransformDirection(-Z)),thrust);
+        sword.localPosition=Vector3.Lerp(hip+steel,torso,thrust);
+        sword.localRotation=Quaternion.FromToRotation(Y,steelDir);
+        var onGrip=sword.localPosition-steelDir*(i==0?.106f:0);
+        if(i==0)onGrip=Vector3.Lerp(hip+V(-.29f,0,.3f),onGrip,raised);
+        fist=Vector3.Lerp(onGrip,hip+rest,Ease((t-15.9f)/3));
+        if(t>28&&poseBlend<1&&previousWrist[i].sqrMagnitude>.01f){
+            fist=Vector3.Lerp(previousWrist[i],fist,poseBlend);
+            blade=Vector3.Slerp(previousAxis[i],blade,poseBlend);
+        }
+        twins[i].localPosition=fist;
+        twins[i].localRotation=Quaternion.FromToRotation(Y,blade);
+    }
+
+    const int Locks=25,HairRows=16;
+    Mesh mane;
+    Transform hairRoot,streamer;
+    readonly Vector3[] points=new Vector3[Locks*HairRows*3];
+    readonly Color[] pigment=new Color[Locks*HairRows*3];
+    readonly Mesh[] crownMesh=new Mesh[2];
+    readonly Color[][] original=new Color[2][],dyed=new Color[2][];
+    float lastDye=-1;
+    void PrepareHair(){
+        streamer=Joint(rig,"Fita ao vento");
+        Ribbon(streamer,-1);Ribbon(streamer,1);
+        hairRoot=Joint(head,"Cascata");
+        mane=new Mesh{name="Mechas soltas"};mane.MarkDynamic();
+        var faces=new int[Locks*(HairRows-1)*12];int n=0;
+        for(int i=0;i<Locks;i++)for(int j=0;j<HairRows-1;j++)for(int k=0;k<2;k++){
+            int v=(i*HairRows+j)*3+k;
+            faces[n++]=v;faces[n++]=v+1;faces[n++]=v+3;
+            faces[n++]=v+3;faces[n++]=v+1;faces[n++]=v+4;
+        }
+        mane.vertices=points;mane.triangles=faces;
+        hairRoot.gameObject.AddComponent<MeshFilter>().sharedMesh=mane;
+        hairRoot.gameObject.AddComponent<MeshRenderer>().sharedMaterial=silk;
+        for(int i=0;i<2;i++){
+            crownMesh[i]=(i==0?backHair:fringe).GetComponent<MeshFilter>().mesh;
+            original[i]=crownMesh[i].colors;dyed[i]=new Color[original[i].Length];
+        }
+    }
+    void DyeHair(float f){
+        if(lastDye==f)return;lastDye=f;
+        for(int i=0;i<2;i++){
+            for(int j=0;j<original[i].Length;j++){
+                Color c=original[i][j];
+                dyed[i][j]=Color.Lerp(c,new Color(.055f+.38f*c.r,.001f+.003f*c.g,.004f+.006f*c.b,c.a),f);
+            }
+            crownMesh[i].colors=dyed[i];
+        }
+    }
+    void FlowHair(float t){
+        float flown=Clamp01((nightTime-15.94f)/3.25f);
+        streamer.gameObject.SetActive(flown>0&&flown<1);
+        if(flown>0&&flown<1){
+            streamer.position=braid[9].position+rig.right*(flown*3.3f)+Y*(Sin(PI*flown)*.48f-flown*.76f);
+            streamer.localRotation=Quaternion.Euler(23,flown*490,64+flown*359);
+        }
+        float open=Ease((nightTime-16)/2.35f);
+        // The root responds first. More distant sections retain angular momentum through a turn.
+        float h=Min(.04f,Time.unscaledDeltaTime)*nightScale*.5f;
+        hairLag[0]=new Vector2(Clamp(-headTurnSpeed*.0012f+.22f*nightStep*nightTwist,-.53f,.53f),
+            .26f*drive+.31f*nightReach-.12f*nightLand+.2f*Clamp01(lastHeight));
+        for(int n=0;n<2;n++)for(int j=1;j<HairRows;j++){
+            float freq=47-j*.93f;
+            hairSpeed[j]+=h*((hairLag[j-1]-hairLag[j])*(freq*freq)-hairSpeed[j]*(freq*1.37f));
+            hairLag[j]=Vector2.ClampMagnitude(hairLag[j]+hairSpeed[j]*h,.73f);
+        }
+        bool loose=open>.001f;
+        braid[0].gameObject.SetActive(!loose);hairRoot.gameObject.SetActive(loose);
+        if(!loose)return;
+        DyeHair(Ease((nightTime-18.5f)/1.54f));
+        float floatUp=Ease((nightTime-17)/4)*(1-Ease((nightTime-23)/4));
+        float gust=Clamp(drive*.33f+Abs(headTurnSpeed)*.00052f+.4f*floatUp+lastHeight*.14f,0,.79f);
+        for(int i=0;i<Locks;i++){
+            float x=(i%13-6)/6f,depth=i/13f;
+            float len=1.19f-.23f*x*x+.084f*Sin(i*45);
+            for(int j=0;j<HairRows;j++){
+                float u=j/(HairRows-1f);
+                float curl=Sin(3.3f*t-4*u+i*.87f);
+                float drift=Clamp(hairLag[j].x+Sin(t*2-3*u)*.12f+.055f*curl,-.49f,.49f);
+                Vector3 basePoint=V(x*(.179f+.32f*u)+u*u*(drift-.18f*gust-.24f),.17f-u*len*(1-.56f*gust)+.08f*curl*u*u,-.198f+.087f*x*x-.076f*depth-.156f*Sin(PI*u*.78f)-u*(gust+.069f*curl));
+                basePoint+=V(0,.36f,-.43f)*(u*u*hairLag[j].y);
+                float spread=Ease((open-.26f*u)/.74f);
+                int knot=Min(8,FloorToInt(u*9));
+                Vector3 old=Vector3.Lerp(braid[knot].position,braid[knot+1].position,u*9-knot);
+                var center=Vector3.Lerp(head.InverseTransformPoint(old),basePoint,spread);
+                float width=Lerp(.018f,.054f+.016f*depth,spread)*(1-Pow(u,3)*.98f);
+                float dye=Ease((nightTime-18.6f-u*3.7f)/1.42f);
+                for(int k=0;k<3;k++){
+                    int v=(i*HairRows+j)*3+k;
+                    points[v]=center+X*((k-1)*width)-Z*(k==1?.017f:0);
+                    pigment[v]=Color.Lerp(new Color(.86f,.72f,.62f),new Color(.27f+.096f*Sin(7*i),.001f,.005f),dye)*(k==1?1.16f:.59f);
+                    pigment[v].a=1;
+                }
+            }
+        }
+        mane.vertices=points;mane.colors=pigment;mane.RecalculateNormals();mane.RecalculateBounds();
+    }
+}
+}

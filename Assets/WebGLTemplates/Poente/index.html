@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maré dos Sinos · Eclipse Carmesim</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100f18;color:#f7eacb;font:16px system-ui}main{width:min(100vw,154vh,1600px);margin:auto}header,footer{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:12px 2%;flex-wrap:wrap}h1{font:normal 24px Georgia;margin:0}span,footer{color:#cfb999;font-size:14px}button{font:inherit;background:#812e32;color:white;border:1px solid #dcaa78;padding:.6em 1.1em;border-radius:5px;cursor:pointer}button:disabled{opacity:.6;cursor:default}
+section{position:relative;aspect-ratio:16/9;background:radial-gradient(circle at 68% 30%,#ffc16e 0 6%,#df613e 6.1%,#7b3342 30%,#251829 78%);overflow:hidden}canvas{display:block;width:100%;height:100%;outline:none;visibility:hidden}article{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;flex-direction:column;padding:8%;background:linear-gradient(0deg,#110d1bee,transparent 82%)}article[hidden]{display:none}h2{font:normal clamp(28px,5vw,76px) Georgia;margin:12px 0 30px}progress{accent-color:#eeba70;width:50%}p{max-width:55ch}canvas:fullscreen{background:black}
+</style></head>
+<body><main><header><h1>Maré dos Sinos</h1><button id="wide" disabled>Tela cheia</button></header>
+<section><canvas tabindex="0" id="game" width="1280" height="720" aria-label="Duelo com a Mestra do Poente"></canvas>
+<article id="cover"><span>VIGÍLIA DA TRAVESSIA &nbsp; / &nbsp; {{{ PRODUCT_VERSION }}}</span><h2>Eclipse Carmesim</h2><button id="start">Jogar no navegador</button><progress id="bar" value="0" max="1" hidden></progress><p id="status" role="status">Para computador com teclado e mouse.</p></article></section>
+<footer>WASD · mover &nbsp; Clique esquerdo · atacar &nbsp; Direito · aparar ou bloquear &nbsp; Shift · esquivar &nbsp; Espaço · pular &nbsp; R · curar &nbsp; V · modo Sávio</footer></main>
+<script src="Build/{{{ LOADER_FILENAME }}}"></script>
+<script>
+const byId=id=>document.getElementById(id),game=byId('game'),start=byId('start'),wide=byId('wide'),bar=byId('bar'),msg=byId('status');
+game.oncontextmenu=e=>e.preventDefault();
+game.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
+game.addEventListener('keydown',e=>{if(['Tab','Space','F1','F3','F4','F5','F6','F7','F8','F9','F10','F11'].includes(e.code)&&!e.ctrlKey&&!e.altKey&&!e.metaKey)e.preventDefault()});
+start.onclick=async()=>{
+ start.hidden=true;bar.hidden=false;
+ try{
+ if(!document.createElement('canvas').getContext('webgl2'))throw Error('Ative WebGL 2 e a aceleração gráfica no navegador.');
+ const instance=await createUnityInstance(game,{
+        arguments: [],
+#if PROGRESSIVE_ASSET_LOADING
+        primaryDataUrls: {{{ JSON.stringify(PRIMARY_DATA_FILES) }}},
+        secondaryDataUrls: {{{ JSON.stringify(SECONDARY_DATA_FILES) }}},
+#else
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+#endif
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+devicePixelRatio:1
+ },n=>{bar.value=n;msg.textContent=n>.9?'Preparando o campo…':'Carregando '+Math.round(n*100)+'%'});
+ byId('cover').hidden=true;game.style.visibility='visible';game.focus();wide.disabled=false;wide.onclick=()=>{game.focus();instance.SetFullscreen(1)};
+ }catch(e){bar.hidden=true;msg.textContent='Falha ao iniciar. '+String(e);start.hidden=false;start.textContent='Recarregar';start.onclick=()=>location.reload()}
+};
+</script></body></html>

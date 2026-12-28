@@ -1,0 +1,13 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Ll]ogs/
+/[Oo]bj/
+/[Bb]uild*/
+/UserSettings/
+.vs/
+*.csproj
+*.sln*
+*.log
+
+/Data/Plugins/lib_burst_generated.*
+*.blend[1-9]
