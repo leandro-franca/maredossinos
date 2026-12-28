@@ -1,6 +1,10 @@
 # Maré dos Sinos — Vigília da Travessia
 
-Demonstração 2.8 para Windows x64. Extraia a pasta inteira do ZIP antes de abrir MareDosSinos.exe. Mantenha as pastas de dados e bibliotecas ao lado do executável.
+Demonstração 2.28 para Windows x64. Extraia a pasta inteira do ZIP antes de abrir MareDosSinos.exe. Mantenha as pastas de dados e bibliotecas ao lado do executável.
+
+## Versão 2.28
+
+A roupa original permanece nas três fases. A cor muda apenas durante o eclipse. O ciclo de 2.9 a 2.28 foi integrado nesta entrega. Inclui apoio dos pés, poses de ataque, reação das espadas ao parry, luz e vento no campo, expressões e enquadramento dos saltos.
 
 ## Versão 2.8
 

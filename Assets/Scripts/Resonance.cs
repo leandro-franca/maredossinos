@@ -96,6 +96,15 @@ public sealed partial class Duel {
     Vector3 CrossPoint(){
         if(classic)return (p.T.position+b.T.position)*.5f+U*1.31f;
         Vector3 pa=p.art.Heel,pt=p.art.Tip,ba=b.art.Heel,bt=b.art.Tip;
+        if(final){
+            if(beat.ray)return pa+(pt-pa)*.54f;
+            int hand=beat.side<0?0:1;
+            ba=b.art.Edge(hand,.11f);bt=b.art.Edge(hand,1.69f);
+            if(beat.side==0){
+                var left=b.art.Edge(0,.11f);var end=b.art.Edge(0,1.69f);
+                if((OnSteel(left,end,pt)-pt).sqrMagnitude<(OnSteel(ba,bt,pt)-pt).sqrMagnitude){ba=left;bt=end;}
+            }
+        }
         Vector3 x=pa,y=ba;
         for(int i=0;i<5;i++){x=OnSteel(pa,pt,y);y=OnSteel(ba,bt,x);}
         return (x+y)*.5f;
@@ -147,7 +156,8 @@ public sealed partial class Duel {
                     float t=age/.154f;
                     foreach(var fighter in pair){
                         var h=fighter.art.Heel;
-                        var axis=fighter.art.Tip-h;
+                          if(final&&fighter==b)h=b.art.Edge(beat.side<0?0:1,.1f);
+                        var axis=(final&&fighter==b?b.art.Edge(beat.side<0?0:1,1.68f):fighter.art.Tip)-h;
                         float u=Clamp01(Vector3.Dot(origin-h,axis)/Max(.0001f,axis.sqrMagnitude));
                         for(int side=-1;side<=1;side+=2){
                             float tail=Clamp01(u+side*t*.7f);
@@ -214,6 +224,7 @@ public sealed partial class Duel {
         for(int j=0;j<2;j++){
             var pos=pair[j].T.position;
             Vector3 tip=classic?pos:pair[j].art.Tip;
+            if(final&&pair[j]==b)tip=b.art.Edge(beat.side<0?0:1,1.64f);
             var travel=tip-lastSteel[j];lastSteel[j]=tip;
             float velocity=travel.magnitude/dt;
             float low=1-SmoothStep(0,1,InverseLerp(.37f,1.24f,tip.y));
@@ -243,6 +254,7 @@ public sealed partial class Duel {
                     center+=p.T.right*(b.style==1?-.08f:.08f);
                     // Meet on the two finite blades, closer to the actual line of the swing.
                     var contact=CrossPoint();
+                    if(final&&beat.ray)center=contact;
                     if((contact-center).sqrMagnitude<.37f)
                         center=Vector3.Lerp(center,contact,hitKind==1?.42f:.24f);
                     p.art.Meet(center);if(!final)b.art.Meet(center);origin=center;
