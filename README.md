@@ -1,8 +1,14 @@
 # Maré dos Sinos — Vigília da Travessia
 
-[Jogar no navegador](https://leandro-franca.github.io/maredossinos/?v=2.28) com teclado e mouse. Enter inicia o duelo e F4 abre o treino do eclipse.
+[Jogar a 2.28 no navegador](https://leandro-franca.github.io/maredossinos/?v=2.28) com teclado e mouse. Enter inicia o duelo e F4 abre o treino do eclipse.
 
-Demonstração 2.28 para Windows x64. Extraia a pasta inteira do ZIP antes de abrir MareDosSinos.exe. Mantenha as pastas de dados e bibliotecas ao lado do executável.
+Demonstração 2.29 para Windows x64. Extraia a pasta inteira do ZIP antes de abrir MareDosSinos.exe. Mantenha as pastas de dados e bibliotecas ao lado do executável.
+
+## Versão 2.29 para Windows
+
+A Mestra acompanha os ataques com o olhar. O cabelo solto reage aos giros, e a cor das mechas do rosto acompanha a transformação. Cada espada desenha uma faixa de luz na trajetória do corte. Com o alvo travado, a câmera abre nos saltos altos.
+
+Para conferir, use F4, I e 5 no treino e pressione Tab para reduzir a velocidade. Backspace reapresenta a cena do eclipse.
 
 ## Versão 2.28
 

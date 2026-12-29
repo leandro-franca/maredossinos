@@ -57,8 +57,15 @@ public sealed partial class Duel {
                     MoveNight(now);Animate();
                     Check(!float.IsNaN(b.T.position.x)&&b.T.position.magnitude<=11.31f,"step motion");
                     if(frame==12&&n==scores[k].Length-1)Photo("air"+k);
+                    if(n==0&&frame>=13)Flashes();
+                    if(n==0&&frame==17)Photo("windup"+k);
                 }
                 now=b.hit;MoveNight(now);
+                if(n==0){
+                    Photo("cut"+k);
+                    Check(flarePos.Count==flareUV.Count&&flareUV.Count==flareColor.Count&&flarePos.Count<65535,"trail mesh");
+                    Check(crimsonTrails[beat.side<0?0:1].count>=2,"blade samples");
+                }
                 Check(beat.low||NightContact(p.T.position),"center contact");
                 Check(!NightContact(b.T.position-b.T.forward*5),"behind");
                 b.pending=false;now=b.end;

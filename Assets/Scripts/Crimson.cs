@@ -44,6 +44,7 @@ public sealed partial class Duel {
     };
     Beat beat=>family<0?default:scores[family][step];
     void ResetNight(){
+        foreach(var trail in crimsonTrails)trail.count=0;
         if(rate!=1)Speed(1);
         lab=final=ritual=god=endless=geometry=false;nightFraming=pursuitVelocity=0;
         family=selectedAttack=lastFamily=-1;

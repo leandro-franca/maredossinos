@@ -3,7 +3,7 @@ using static UnityEngine.Mathf;
 namespace MareDosSinos {
 internal sealed partial class Duelist {
     Transform brows,eyes,fringe,backHair;
-    Transform looseLocks,veil,flyaways;
+    Transform looseLocks,veil,flyaways,templeLocks;
     float tension;
     float tuftAngle,tuftSpeed,impactFocus;
     public float VeilProgress;
@@ -132,7 +132,7 @@ internal sealed partial class Duelist {
                 locks.Tress(i%2==0?"211A22":"30232D",root,V(-.061f-f*.139f,.058f,-.256f),middle,tip,Y,.012f+.009f*Sin(i*6.7f));
             }
         }
-        locks.Bake();
+        templeLocks=locks.Bake();
         var tips=New(backHair,"Fios de contraluz");
         for(int i=0;i<7;i++){
             float f=i/6f;
@@ -164,7 +164,16 @@ internal sealed partial class Duelist {
         float refocus=Ease(glanceTime/.064f)*(1-Ease((glanceTime-.18f)/.125f));
         float tracking=(glance+(.061f*glanceBeat+.16f*refocus)*(1-focusBlend))*(1-reveal);
         focusBlend=Max(focusBlend,.98f*reveal);
-        silk.SetVector(Expression,new Vector4(focusBlend,flinch,tracking,drive));
+        // The same expression must drive both the painted irises and the geometry.
+        float intent=focusBlend,shock=flinch;
+        if(nightPose){
+            float resolve=Ease((nightTime-19.1f)/3.7f);
+            float catchBreath=Ease((nightTime-13.15f)/.42f)*(1-Ease((nightTime-14.3f)/3.7f));
+            tracking=Clamp(tracking*.61f+.38f*nightStep*nightCoil-.17f*nightStep*nightRecoil,-1,1);
+            intent=Clamp01(intent+.15f*resolve+.21f*nightLoad-.38f*catchBreath);
+            shock=Max(shock,Max(.82f*catchBreath,.52f*Sin(PI*nightParried)));
+        }
+        silk.SetVector(Expression,new Vector4(intent,shock,tracking,drive));
         float lag=Clamp(response[2].x-response[0].x,-1,1);
         float lift=Clamp(response[1].y-response[3].y,-1,1);
         float target=Clamp(3*breeze+6*lag+4*lift+.012f*twistVelocity,-12,12);
@@ -175,10 +184,10 @@ internal sealed partial class Duelist {
             float cycle=master?4.6f:3.73f;
             float blink=Repeat(time+(master?1.39f:.41f),cycle);
             float lid=blink<.063f?1-Ease(blink/.063f):Ease((blink-.063f)/.108f);
-            float focus=focusBlend;
+            float focus=intent;
             // The eyebrow follows the shock, then settles after the eyelids reopen.
             impactFocus=Lerp(impactFocus,Max(snap,.58f*effort),1-Exp(-(snap>impactFocus?39:9)*dt));
-            float strain=Max(pain,flinch*.82f);
+            float strain=Max(pain,shock*.82f);
             // Tension persists briefly as the lids relax after contact.
             float tighten=Clamp01(.67f*effort+.84f*snap+.45f*strain);
             tension=Lerp(tension,tighten,1-Exp(-dt*(tighten>tension?28:6)));
@@ -192,7 +201,9 @@ internal sealed partial class Duelist {
             }
             if(nightPose){
                 float closed=Ease((nightTime-12.6f)/.69f)*(1-Ease((nightTime-17.6f)/1.54f));
-                open*=1-.949f*closed-.15f*nightLoad;
+                float awakening=Ease((nightTime-17.82f)/1.13f)*(1-Ease((nightTime-19.4f)/2.8f));
+                open*=1-.949f*closed-.15f*nightLoad+.26f*awakening;
+                open=Lerp(open,.71f,.72f*nightDrive*(1-strain));
                 focus=Clamp01(focus+.46f*nightDrive+.26f*Ease((nightTime-22)/2));
                 strain=Clamp01(strain+.63f*closed+.22f*nightLand);
             }

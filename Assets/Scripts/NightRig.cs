@@ -82,7 +82,7 @@ internal sealed partial class Duelist {
     }
     public void EndNight(){
         if(!nightPose)return;
-        previousRobe=-1;hasPose=false;nightCombo=-1;nightParried=nightBreath=0;
+        turning=false;turnMemory=turnRate=0;previousRobe=-1;hasPose=false;nightCombo=-1;nightParried=nightBreath=0;
         Dye(Duel.InitialRobe);
         System.Array.Clear(hairLag,0,HairRows);System.Array.Clear(hairSpeed,0,HairRows);
         streamer.gameObject.SetActive(false);nightPose=false;rig.localRotation=Quaternion.identity;
@@ -281,9 +281,12 @@ internal sealed partial class Duelist {
     Transform hairRoot,streamer;
     readonly Vector3[] points=new Vector3[Locks*HairRows*3];
     readonly Color[] pigment=new Color[Locks*HairRows*3];
-    readonly Mesh[] crownMesh=new Mesh[2];
-    readonly Color[][] original=new Color[2][],dyed=new Color[2][];
+    readonly Mesh[] crownMesh=new Mesh[5];
+    readonly Color[][] original=new Color[5][],dyed=new Color[5][];
     float lastDye=-1;
+    readonly Vector3[] braidLocal=new Vector3[10];
+    float turnMemory,turnRate,oldSpin;
+    bool turning;
     void PrepareHair(){
         streamer=Joint(rig,"Fita ao vento");
         Ribbon(streamer,-1);Ribbon(streamer,1);
@@ -298,14 +301,15 @@ internal sealed partial class Duelist {
         mane.vertices=points;mane.triangles=faces;
         hairRoot.gameObject.AddComponent<MeshFilter>().sharedMesh=mane;
         hairRoot.gameObject.AddComponent<MeshRenderer>().sharedMaterial=silk;
-        for(int i=0;i<2;i++){
-            crownMesh[i]=(i==0?backHair:fringe).GetComponent<MeshFilter>().mesh;
+        var layers=new[]{backHair,fringe,looseLocks,templeLocks,flyaways};
+        for(int i=0;i<layers.Length;i++){
+            crownMesh[i]=layers[i].GetComponent<MeshFilter>().mesh;
             original[i]=crownMesh[i].colors;dyed[i]=new Color[original[i].Length];
         }
     }
     void DyeHair(float f){
         if(lastDye==f)return;lastDye=f;
-        for(int i=0;i<2;i++){
+        for(int i=0;i<crownMesh.Length;i++){
             for(int j=0;j<original[i].Length;j++){
                 Color c=original[i][j];
                 dyed[i][j]=Color.Lerp(c,new Color(.055f+.38f*c.r,.001f+.003f*c.g,.004f+.006f*c.b,c.a),f);
@@ -323,7 +327,11 @@ internal sealed partial class Duelist {
         float open=Ease((nightTime-16)/2.35f);
         // The root responds first. More distant sections retain angular momentum through a turn.
         float h=Min(.04f,Time.unscaledDeltaTime)*nightScale*.5f;
-        hairLag[0]=new Vector2(Clamp(-headTurnSpeed*.0012f+.22f*nightStep*nightTwist+.13f*nightStep*nightDrive,-.53f,.53f),
+        float yaw=rig.eulerAngles.y;
+        float angular=turning&&h>.0001f?Clamp(DeltaAngle(oldSpin,yaw)/(.002f+2*h),-950,950):0;
+        oldSpin=yaw;turning=true;
+        turnMemory=SmoothDamp(turnMemory,-angular*.00046f,ref turnRate,.096f,8,h*2);
+        hairLag[0]=new Vector2(Clamp(turnMemory-headTurnSpeed*.0012f+.22f*nightStep*nightTwist+.13f*nightStep*nightDrive,-.53f,.53f),
             .26f*drive+.31f*nightReach-.12f*nightLand+.2f*Clamp01(lastHeight));
         for(int n=0;n<2;n++)for(int j=1;j<HairRows;j++){
             float freq=47-j*.93f;
@@ -336,9 +344,10 @@ internal sealed partial class Duelist {
         DyeHair(Ease((nightTime-18.5f)/1.54f));
         float floatUp=Ease((nightTime-17)/4)*(1-Ease((nightTime-23)/4));
         float gust=Clamp(drive*.33f+Abs(headTurnSpeed)*.00052f+.4f*floatUp+lastHeight*.14f,0,.79f);
+        if(open<1)for(int j=0;j<10;j++)braidLocal[j]=head.InverseTransformPoint(braid[j].position);
         for(int i=0;i<Locks;i++){
             float x=(i%13-6)/6f,depth=i/13f;
-            float len=1.19f-.23f*x*x+.084f*Sin(i*45);
+            float len=1.16f-.21f*x*x+.119f*Sin(i*45)+.065f*depth;
             for(int j=0;j<HairRows;j++){
                 float u=j/(HairRows-1f);
                 float curl=Sin(3.3f*t-4*u+i*.87f);
@@ -347,14 +356,22 @@ internal sealed partial class Duelist {
                 basePoint+=V(0,.36f,-.43f)*(u*u*hairLag[j].y);
                 float spread=Ease((open-.26f*u)/.74f);
                 int knot=Min(8,FloorToInt(u*9));
-                Vector3 old=Vector3.Lerp(braid[knot].position,braid[knot+1].position,u*9-knot);
-                var center=Vector3.Lerp(head.InverseTransformPoint(old),basePoint,spread);
-                float width=Lerp(.018f,.054f+.016f*depth,spread)*(1-Pow(u,3)*.98f);
+                float wave=Sin(4.3f*t-5*u+.52f*i+.83f*depth);
+                basePoint+=V(.089f*wave-.24f*nightLand*x,.081f*wave+.09f*Abs(turnMemory),-.042f*wave)*(u*u);
+                // Give the lower layer more weight than the fine strands at the crown.
+                basePoint.y-=depth*u*(.062f+.14f*gust);
+                basePoint.z+=.092f*depth*u*gust;
+                var center=spread>=1?basePoint:Vector3.Lerp(Vector3.Lerp(braidLocal[knot],braidLocal[knot+1],u*9-knot),basePoint,spread);
+                float width=Lerp(.018f,.045f+.012f*depth,spread)*(1-Pow(u,3)*.98f);
                 float dye=Ease((nightTime-18.6f-u*3.7f)/1.42f);
+                float ridge=Max(0,1-Abs(u-.29f-.077f*x-.038f*wave)*12);
+                float roll=.46f*x+u*(.3f*wave+turnMemory);
+                var across=V(Cos(roll),.08f*wave,Sin(roll));
+                float red=.24f+.068f*Sin(7*i)+.093f*ridge+.045f*Abs(x);
                 for(int k=0;k<3;k++){
                     int v=(i*HairRows+j)*3+k;
-                    points[v]=center+X*((k-1)*width)-Z*(k==1?.017f:0);
-                    pigment[v]=Color.Lerp(new Color(.86f,.72f,.62f),new Color(.27f+.096f*Sin(7*i),.001f,.005f),dye)*(k==1?1.16f:.59f);
+                    points[v]=center+across*((k-1)*width)-Z*(k==1?.017f:0);
+                    pigment[v]=Color.Lerp(new Color(.86f,.72f,.62f),new Color(red,.002f+.008f*ridge,.006f+.016f*ridge),dye)*(k==1?1.16f:.59f);
                     pigment[v].a=1;
                 }
             }

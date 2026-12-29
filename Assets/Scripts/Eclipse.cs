@@ -159,10 +159,14 @@ public sealed partial class Duel {
             nightFraming=Lerp(nightFraming,frameTarget,1-Exp(-Min(.05f,Time.unscaledDeltaTime)*rate*(frameTarget>nightFraming?9:4)));
             cam.fieldOfView+=nightFraming*3;
             tr.position-=tr.forward*(nightFraming*.51f);
-            if(family==4||rise>.46f){
-                var aim=Vector3.Lerp(p.T.position,b.T.position,.56f)+U*(1.24f+rise*.49f);
-                tr.rotation=Quaternion.Slerp(tr.rotation,Quaternion.LookRotation(aim-tr.position),.28f*Clamp01(nightFraming));
-            }
+            // Keep raised swords inside the frame without moving the lock point or changing aim.
+            float overhead=EaseScene((rise-.32f)/1.8f);
+            float follow=family==4?1:EaseScene(rise/.78f);
+            var aim=Vector3.Lerp(p.T.position,b.T.position,.56f)+U*(1.24f+rise*.49f);
+            tr.rotation=Quaternion.Slerp(tr.rotation,Quaternion.LookRotation(aim-tr.position),.28f*Clamp01(nightFraming)*follow);
+            tr.position-=tr.forward*(.54f*overhead);
+            tr.rotation*=Quaternion.Euler(-5.8f*overhead,0,0);
+            cam.fieldOfView+=overhead*2;
         }
         sunPoint=tr.position+(towardSun+U*.145f)*157;
         float size=EaseScene((SceneTime-7.1f)/8.45f);
@@ -170,23 +174,44 @@ public sealed partial class Duel {
         moon.localScale=Vector3.one*(30.1f*size);
     }
     readonly Arc[] crimsonTrails={new Arc(),new Arc()};
+    // The two edges share samples between frames. UV.x stays at the centre
+    // of Centelha so the ribbon does not acquire gaps at the frame boundaries.
+    void CrimsonBand(Vector3 a,Vector3 z,Vector3 c,Vector3 d,float va,float vz,Color tint,float front,float back){
+        int k=flarePos.Count;
+        flarePos.Add(a);flarePos.Add(z);flarePos.Add(c);flarePos.Add(d);
+        flareUV.Add(new Vector2(0,va));flareUV.Add(new Vector2(0,vz));
+        flareUV.Add(new Vector2(0,va));flareUV.Add(new Vector2(0,vz));
+        float opacity=tint.a;
+        tint.a=opacity*front;flareColor.Add(tint);flareColor.Add(tint);
+        tint.a=opacity*back;flareColor.Add(tint);flareColor.Add(tint);
+        flareIds.Add(k);flareIds.Add(k+1);flareIds.Add(k+2);flareIds.Add(k+2);flareIds.Add(k+1);flareIds.Add(k+3);
+    }
     void TraceCrimson(int i,Vector3 grip,Vector3 tip){
         var trail=crimsonTrails[i];
         int count=trail.when.Length;
-        int at=trail.index=(trail.index+1)%count;
-        trail.when[at]=now;trail.blade[at]=tip;trail.guard[at]=grip;
-        trail.count=Min(count,trail.count+1);
+        int at=trail.index;
+        // Sample by duel time in slow motion and reject stale positions on restarts.
+        double gap=now-trail.when[at];
+        if(gap<0||gap>.105||(trail.blade[at]-tip).sqrMagnitude>4)trail.count=0;
+        if(trail.count==0||gap>=.005){
+            at=trail.index=(at+1)%count;
+            trail.when[at]=now;trail.blade[at]=tip;trail.guard[at]=grip;
+            trail.count=Min(count,trail.count+1);
+        }
+        float span=family==4?.095f:.128f;
+        float alpha=1;
         for(int j=1;j<trail.count;j++){
             int before=(at+count-1)%count;
-            float fade=1-(float)(now-trail.when[before])/.134f;
-            if(fade<=0||(trail.blade[at]-trail.blade[before]).sqrMagnitude>4)break;
-            for(int line=0;line<3;line++){
-                float v=1-line*.127f;
-                var a=Vector3.Lerp(trail.guard[at],trail.blade[at],v);
-                var z=Vector3.Lerp(trail.guard[before],trail.blade[before],v);
-                Stroke(a,z,line==0?.023f:.125f,new Color(1,line==0?.16f:.014f,.05f,fade*(line==0?1:.39f)));
-            }
-            at=before;
+            float fade=1-(float)(now-trail.when[before])/span;
+            if(fade<=0)break;
+            var a=trail.blade[at];var z=trail.blade[before];
+            var v=a-trail.guard[at];var w=z-trail.guard[before];
+            float speed=Clamp01((a-z).magnitude/Max(.001f,(float)(trail.when[at]-trail.when[before]))*.083f);
+            float energy=speed*speed;
+            float back=fade*fade;
+            CrimsonBand(a-v*.72f,a-v*.035f,z-w*.72f,z-w*.035f,1,0,new Color(1,.013f,.035f,.54f*energy),alpha,back);
+            CrimsonBand(a-v*.035f,a+v*.012f,z-w*.035f,z+w*.012f,0,1,new Color(1,.19f,.13f,1.28f*energy),alpha,back);
+            alpha=back;at=before;
         }
     }
     // Reuse the batched stroke mesh. All displacements use the duel clock, including slow practice.
