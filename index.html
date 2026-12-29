@@ -7,9 +7,9 @@ section{position:relative;aspect-ratio:16/9;background:radial-gradient(circle at
 </style></head>
 <body><main><header><h1>Maré dos Sinos</h1><button id="wide" disabled>Tela cheia</button></header>
 <section><canvas tabindex="0" id="game" width="1280" height="720" aria-label="Duelo com a Mestra do Poente"></canvas>
-<article id="cover"><span>VIGÍLIA DA TRAVESSIA &nbsp; / &nbsp; 2.28</span><h2>Eclipse Carmesim</h2><button id="start">Jogar no navegador</button><progress id="bar" value="0" max="1" hidden></progress><p id="status" role="status">Teclado e mouse &middot; 55 MB &middot; Enter inicia o duelo.</p></article></section>
+<article id="cover"><span>VIGÍLIA DA TRAVESSIA &nbsp; / &nbsp; 2.31</span><h2>Eclipse Carmesim</h2><button id="start">Jogar no navegador</button><progress id="bar" value="0" max="1" hidden></progress><p id="status" role="status">Teclado e mouse &middot; 55 MB &middot; Enter inicia o duelo.</p></article></section>
 <footer>WASD · mover &nbsp; Clique esquerdo · atacar &nbsp; Direito · aparar ou bloquear &nbsp; Shift · esquivar &nbsp; Espaço · pular &nbsp; R · curar &nbsp; V · modo Sávio &nbsp; F4 &middot; treino do eclipse</footer></main>
-<script src="4bdaca262777a94e10d3e081791bd0f9.loader.js"></script>
+<script src="026210596e029c804b7634d6cdab66c0.loader.js"></script>
 <script>
 const byId=id=>document.getElementById(id),game=byId('game'),start=byId('start'),wide=byId('wide'),bar=byId('bar'),msg=byId('status');
 // Embedded browsers can reject pointer lock until the player clicks inside the canvas.
@@ -32,7 +32,7 @@ start.onclick=async()=>{
  try{
  if(!document.createElement('canvas').getContext('webgl2'))throw Error('Ative WebGL 2 e a aceleração gráfica no navegador.');
  let count=0;
- const files=['7cb182feaa583f6b70cf2cd163aec228.data.0.bin', '7cb182feaa583f6b70cf2cd163aec228.data.1.bin', '7cb182feaa583f6b70cf2cd163aec228.data.2.bin'];
+ const files=['59f4c40d28e2b9063408227ef0847b71.data.0.bin', '59f4c40d28e2b9063408227ef0847b71.data.1.bin', '59f4c40d28e2b9063408227ef0847b71.data.2.bin'];
  msg.textContent='Baixando o campo de batalha...';
  const chunks=await Promise.all(files.map(async name=>{
    const result=await fetch(name);
@@ -47,11 +47,11 @@ start.onclick=async()=>{
         arguments: [],
         dataUrl: bundle,
         frameworkUrl: "80a915c32d529b1a68db596e54b3024a.framework.js.unityweb",
-        codeUrl: "fad79752fe9812dd69595c0abe123f48.wasm.unityweb",
+        codeUrl: "36d9a9cba55706d353937fda01c49cf3.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "MareDosSinos",
         productName: "Mare dos Sinos",
-        productVersion: "2.28",
+        productVersion: "2.31",
 devicePixelRatio:1
  },n=>{bar.value=.6+.4*n;msg.textContent=n>.9?'Preparando o campo…':'Carregando '+Math.round(bar.value*100)+'%'});
  URL.revokeObjectURL(bundle);byId('cover').hidden=true;game.style.visibility='visible';game.focus();wide.disabled=false;wide.onclick=()=>{game.focus();instance.SetFullscreen(1)};

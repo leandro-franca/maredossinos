@@ -1,6 +1,6 @@
 # Maré dos Sinos — Vigília da Travessia
 
-[Jogar a 2.28 no navegador](https://leandro-franca.github.io/maredossinos/?v=2.28) com teclado e mouse. Enter inicia o duelo e F4 abre o treino do eclipse.
+[Jogar a 2.31 no navegador](https://leandro-franca.github.io/maredossinos/?v=2.31) com teclado e mouse. Enter inicia o duelo e F4 abre o treino do eclipse.
 
 Demonstração 2.31 para Windows x64. Extraia a pasta inteira do ZIP antes de abrir MareDosSinos.exe. Mantenha as pastas de dados e bibliotecas ao lado do executável.
 
