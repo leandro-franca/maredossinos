@@ -469,7 +469,11 @@ internal sealed partial class Duelist {
             elbow+=V(sign*.011f,-.019f,.018f)*block*(1-snap);
             var axis=sword.localRotation;
             if(i==0&&draw)axis=Quaternion.Slerp(axis,scabbard.localRotation,weight);
-            if(nightPose&&nightTime>16)axis=twins[i].localRotation;
+            if(nightPose){
+                float switchGrip=Ease((nightTime-15.98f-i*.42f)/1.62f);
+                axis=Quaternion.Slerp(axis,twins[i].localRotation,switchGrip);
+                brace=Clamp01(.18f+.54f*nightLoad+.42f*nightReach+.27f*nightRecoil);
+            }
             Grip(i,shoulder,elbow,fist,axis,free,brace);
             var socket=hip+X*(.118f*sign);
             float lift=Max(0,sign*Cos(phase))*drive;

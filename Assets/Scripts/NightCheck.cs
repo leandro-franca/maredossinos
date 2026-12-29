@@ -19,7 +19,7 @@ public sealed partial class Duel {
         training=variations=false;practice=0;savio=false;
         ResetFight();p.hp=43;potions=1;balance=62;recoverAt=now+1;
         b.hp=0;StartRitual();
-        foreach(int sec in new[]{5,12,17,22,25}){
+        foreach(int sec in new[]{5,8,10,12,13,14,16,17,18,19,20,21,22,23,25,27}){
             now=ritualStart+sec;RitualTick(false);Photo("scene"+sec);
             if(sec==5||sec==25)Check(b.art.NightTone==Meadow.Tint(sec==5?InitialRobe:"660611").linear,"eclipse tint");
         }

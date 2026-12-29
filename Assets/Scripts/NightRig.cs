@@ -4,7 +4,22 @@ using static UnityEngine.Mathf;
 namespace MareDosSinos {
 internal sealed partial class Duelist {
     readonly Transform[] twins=new Transform[2];
+    readonly Transform[] crimsonEdge=new Transform[2];
+    readonly float[] bladeLength=new float[2];
+    readonly MaterialPropertyBlock[] fingerPose={new MaterialPropertyBlock(),new MaterialPropertyBlock()};
+    readonly Renderer[] palms=new Renderer[2];
+    MeshFilter rightPalm;
+    Mesh originalRight;
     bool nightPose;
+    public Vector3 SourcePoint=>sword.TransformPoint(Y*.11f);
+    public Vector3 GripPoint(int i)=>twins[i].position;
+    public float Formation(int i)=>bladeLength[i];
+    float LetGo(int i)=>Ease((nightTime-15.34f-i*.42f)/.94f);
+    float OpenPalm(int i){
+        float t=nightTime;
+        float loose=i==0?.69f*(1-Ease((t-8.4f)/1.15f)):0;
+        return loose+.85f*LetGo(i)*(1-Ease((t-18.6f-i*.33f)/.82f));
+    }
     float nightStep,nightLoad,nightReach,nightLand,nightTwist,nightRecoil,nightScale=1,nightSag;
     int nightCombo=-1,nightIndex;
     float settleTime,nightCoil,nightBreath,nightDrive,nightParried;
@@ -23,7 +38,10 @@ internal sealed partial class Duelist {
     bool hasPose;
     
     Duel.Beat cutNight;
-    public Vector3 Edge(int i,float distance)=>twins[i].TransformPoint(Y*distance);
+    public Vector3 Edge(int i,float distance){
+        float h=Max(0,distance-.1f);
+        return twins[i].TransformPoint(Y*(Min(distance,.1f)+h*bladeLength[i])+Z*(.105f*bladeLength[i]*Pow(h/1.6f,2)));
+    }
     public void SetNight(float t,Duel.Beat cut,float u,float toImpact,bool live,int move,int index,float speed,float recovery){
         bool change=nightPose&&(move!=nightCombo||index!=nightIndex);
         float dt=Min(.05f,Time.unscaledDeltaTime)*speed;
@@ -52,6 +70,8 @@ internal sealed partial class Duelist {
         nightStep=cut.side!=0?cut.side:(index%2==0?1:-1);
         nightTwist=live?Sin(PI*Ease((u-.14f)/.86f)):0;
         if(!twins[0])ForgePair();
+        // Both palms need the authored finger extension. Mirror the left mesh only for this stance.
+        if(!nightPose)rightPalm.sharedMesh=hand[0].GetComponent<MeshFilter>().sharedMesh;
         nightPose=true;nightTime=t;cutNight=cut;
         poseBlend=t<28||!hasPose?1:live?Ease(u/(move==2?.41f:.33f)):Ease(settleTime/.21f);
         nightCoil=live?Sin(PI*Ease(u/.69f)):0;
@@ -64,25 +84,46 @@ internal sealed partial class Duelist {
         if(move==1)pivot=Ease((u-.015f)/.795f);
         spinNight=cut.spin*pivot;
         for(int i=0;i<2;i++){
-            float grow=Ease((t-18.8f-i*.36f)/3.82f);
-            twins[i].gameObject.SetActive(grow>0);
-            twins[i].localScale=V(Min(1,grow*6),grow,Min(1,grow*6));
+            float localTime=t-i*.33f;
+            float handle=Ease((localTime-18.42f)/.83f);
+            float grow=bladeLength[i]=Ease((localTime-19.21f)/3.08f);
+            twins[i].gameObject.SetActive(handle>0);
+            twins[i].localScale=Vector3.one;
+            hilts[i].localScale=V(Min(1,handle*1.8f),handle,Min(1,handle*1.8f));
+            crimsonEdge[i].gameObject.SetActive(grow>.001f);
+            crimsonEdge[i].localScale=V(Min(1,grow*4),Max(.001f,grow),Max(.001f,grow));
+            crimsonEdge[i].localPosition=Y*(.1f*(1-grow));
         }
     }
+    readonly Transform[] hilts=new Transform[2];
     void ForgePair(){
+        rightPalm=hand[1].GetComponent<MeshFilter>();
+        originalRight=rightPalm.sharedMesh;
         for(int i=0;i<2;i++){
-            var forge=New(rig,"Carmesim "+i);
+            palms[i]=hand[i].GetComponent<Renderer>();
+            twins[i]=Joint(rig,"Carmesim "+i);
+            var forge=New(twins[i],"Punho");
             forge.Rings("350D21",10,(-.22f,.019f,.019f,0),(.11f,.026f,.024f,0));
             forge.Rings("7E0612",10,(.06f,.041f,.042f,0),(.087f,.095f,.058f,0),(.111f,.033f,.025f,0));
+            for(int j=0;j<6;j++){
+                float h=-.19f+j*.04f;
+                forge.Rings("A12530",8,(h,.023f,.022f,0),(h+.009f,.023f,.022f,0));
+            }
+            hilts[i]=forge.Bake();
+            forge=New(twins[i],"Fio do eclipse");
             forge.Rings("AC0014",6,(.1f,.035f,.022f,0),(.32f,.055f,.018f,0),(.91f,.041f,.013f,.016f),(1.57f,.032f,.01f,.064f),(1.7f,.001f,.001f,.105f));
             forge.Cord("FF3940",.008f,V(.034f,.11f,0),V(.05f,.32f,0),V(.038f,.91f,.016f),V(.031f,1.57f,.064f),V(0,1.7f,.105f));
-            twins[i]=forge.Bake();
+            crimsonEdge[i]=forge.Bake();
         }
         PrepareHair();
     }
     public void EndNight(){
         if(!nightPose)return;
         turning=false;turnMemory=turnRate=0;previousRobe=-1;hasPose=false;nightCombo=-1;nightParried=nightBreath=0;
+        rightPalm.sharedMesh=originalRight;
+        hand[1].localScale=Vector3.one;
+        foreach(var palm in palms)palm.SetPropertyBlock(null);
+        edge.localScale=Vector3.one;edge.localPosition=Vector3.zero;
         Dye(Duel.InitialRobe);
         System.Array.Clear(hairLag,0,HairRows);System.Array.Clear(hairSpeed,0,HairRows);
         streamer.gameObject.SetActive(false);nightPose=false;rig.localRotation=Quaternion.identity;
@@ -91,7 +132,10 @@ internal sealed partial class Duelist {
         DyeHair(0);
     }
     void NightBody(ref Vector3 hip,ref Quaternion bend,ref Quaternion gaze){
-        float collapse=Ease((nightTime-13.28f)/.38f)*(1-Ease((nightTime-14)/3.8f));
+        float breathIn=Ease((nightTime-10.9f)/1.97f)*(1-Ease((nightTime-13.12f)/.31f));
+        float jolt=Ease((nightTime-13.18f)/.19f)*(1-Ease((nightTime-13.4f)/.56f));
+        float collapse=Ease((nightTime-13.39f)/.82f)*(1-Ease((nightTime-15.84f)/2.55f));
+        hip+=V(.018f,.028f,-.044f)*breathIn+V(0,-.036f,-.043f)*jolt;
         hip+=V(-.046f,-.06f,.072f)*collapse;
         float bow=kneeling*(1-.76f*Ease((nightTime-4)/3)+.65f*Ease((nightTime-13)/.44f));
         float load=windUp*releaseNight;
@@ -102,8 +146,9 @@ internal sealed partial class Duelist {
         float swing=nightStep*(nightReach-nightLoad*.86f);
         hip+=V(.063f*swing+.037f*bowRise,-.39f*kneeling-(cutNight.low?.23f:.064f)*load
             -.086f*nightLoad-.112f*nightLand-.06f*nightSag,.11f*nightReach-.085f*nightLoad-.05f*nightRecoil);
-        bow+=.28f*bowRise+.22f*collapse-.14f*Ease((nightTime-5)/2)*(1-Ease((nightTime-10)/3));
+        bow+=.21f*bowRise+.23f*collapse-.14f*breathIn+.25f*jolt-.14f*Ease((nightTime-5)/2)*(1-Ease((nightTime-10)/3));
         float turn=cutNight.side*load*(44-83*slash);
+        turn+=14*Ease((nightTime-6.3f)/2.1f)*(1-Ease((nightTime-10.3f)/3.2f))-9*collapse;
         float spread=Ease((nightTime-19)/4)*(1-Ease((nightTime-24)/3));
         float dashLean=nightCombo==4?nightTwist*14:0;
         float waist=nightCombo==2?nightStep*nightTwist*15:0;
@@ -135,7 +180,7 @@ internal sealed partial class Duelist {
         }
         var special=Quaternion.Euler(pose,turn-9+waist+nightRecoil*nightStep*12,swaySide);
         bend=nightTime>=28?Quaternion.Slerp(special,bend,Max(stagger,nightCombo<0?.45f:0)):special;
-        gaze=Quaternion.Euler(bow*6-10*spread-.61f*arc-.42f*dashLean+nightLand*5,-turn*.71f+6-waist*.6f,-swaySide*.46f);
+        gaze=Quaternion.Euler(bow*6-7*spread+13*collapse-9*jolt+8*breathIn-.61f*arc-.42f*dashLean+nightLand*5,-turn*.71f+6-waist*.6f,-swaySide*.46f);
         if(hasPose&&poseBlend<1){
             hip=Vector3.Lerp(previousHip,hip,poseBlend);
             bend=Quaternion.Slerp(previousBend,bend,poseBlend);
@@ -207,18 +252,20 @@ internal sealed partial class Duelist {
     void NightHand(int i,Vector3 hip,ref Vector3 fist){
         int s=i*2-1;
         float t=nightTime;
-        float raised=Ease((t-8)/3.4f),thrust=Ease((t-13.1f)/.48f);
-        float spread=Ease((t-16)/6);
-        float flourish=spread*(1-Ease((t-23)/3.6f));
-        Vector3 rest=V(.36f*s+.26f*s*flourish,.04f+.38f*flourish,.29f);
-        Vector3 blade=V(.77f*s,-.39f+.56f*flourish,.42f).normalized;
-        rest+=V(.014f*s*Cos(nightBreath),.018f*Sin(nightBreath),.011f*Cos(nightBreath));
-        float outward=Ease((t-18.4f-i*.38f)/2.8f)*(1-Ease((t-22.1f)/3.45f));
-        blade=Vector3.Slerp(blade,V(s*.58f,.8f,-.1f).normalized,outward*.74f);
-        rest+=V(-s*.09f,.2f,-.07f)*outward;
+        float lift=Ease((t-17.68f-i*.29f)/2.04f);
+        float flourish=lift*(1-Ease((t-22.35f-i*.25f)/3.04f));
+        float sweep=Ease((t-19.34f-i*.33f)/2.55f)*(1-Ease((t-23.7f)/2.4f));
+        float high=i==1?1:0;
+        var rest=V(s*(.334f+.083f*flourish+.063f*sweep),-.027f+.072f*high+.153f*flourish+.087f*sweep,.245f+.103f*high+.083f*flourish);
+        rest+=V(.012f*s*Cos(nightBreath),.014f*Sin(nightBreath),.012f*Cos(nightBreath));
+        Vector3 blade=V(s*(.67f-.23f*high),-.32f+.20f*high,.67f+.22f*high).normalized;
+        blade=Vector3.Slerp(blade,V(s*.84f,.37f+.21f*high,.42f).normalized,flourish);
+        blade=Vector3.Slerp(blade,V(s*.75f,.64f,.16f).normalized,.51f*sweep);
         bool active=cutNight.side==s||cutNight.side==0;
         if(!active){
-            rest+=V(s*.147f,.16f,-.29f)*nightReach+V(-.12f*s,.21f,.145f)*nightLoad;
+            rest+=V(s*.092f,.104f,-.214f)*nightReach+V(-.093f*s,.177f,.106f)*nightLoad;
+            rest+=V(s*.047f,-.025f,-.082f)*nightCoil;
+            blade=Vector3.Slerp(blade,V(s*.52f,.73f,.44f).normalized,.68f*nightCoil);
             blade=Vector3.Slerp(blade,V(.46f*s,.18f,-.86f).normalized,nightReach*.84f);
         }
         if(active&&releaseNight>0){
@@ -229,6 +276,10 @@ internal sealed partial class Duelist {
                 axis=Vector3.Slerp(axis,V(.21f*s,.92f,.31f).normalized,nightLoad);
             }
             float prepare=nightCoil*(1-nightReach);
+            // Wrist leads on the lift and trails the blade after contact.
+            float follow=nightRecoil*(1-nightLoad);
+            g+=V(s*.041f,-.055f,-.062f)*follow;
+            axis=Vector3.Slerp(axis,V(-s*.71f,cutNight.low?.035f:-.21f,.63f).normalized,.31f*follow);
             if(nightCombo==0){
                 g+=V(.065f*s,.19f,-.07f)*prepare;
                 axis=Vector3.Slerp(axis,V(.26f*s,.9f,-.34f).normalized,prepare*.76f);
@@ -244,7 +295,10 @@ internal sealed partial class Duelist {
                 g+=V(-.155f*s,nightIndex==9?.19f:-.103f,-.126f)*prepare;
                 axis=Vector3.Slerp(axis,V(s*.52f,.33f,-.79f).normalized,prepare*.7f);
             }
-            if(nightCombo==2)g+=V(.025f*s,.058f,-.04f)*nightTwist;
+            if(nightCombo==2){
+                g+=V(.054f*s,.063f,-.079f)*nightTwist;
+                axis=Vector3.Slerp(axis,V(.69f*s,nightIndex%2==0?.32f:.67f,-.45f).normalized,.63f*prepare);
+            }
             if(nightCombo==0&&nightIndex==2)g.x+=.118f*s*nightLoad;
             if(nightCombo==4&&nightIndex==7)g.z-=.16f*nightLoad;
             rest=Vector3.Lerp(rest,g,windUp*releaseNight);
@@ -258,22 +312,36 @@ internal sealed partial class Duelist {
             rest+=V(.071f*s,.081f,-.106f)*repel;
             blade=Vector3.Slerp(blade,V(.72f*s,.64f,.27f).normalized,.46f*repel);
         }
-        var front=V(.04f,.13f,.72f-.36f*thrust);
-        var steel=Vector3.Lerp(V(.29f,.28f,.45f),front,raised);
-        var steelDir=Vector3.Slerp(V(.12f,-.87f,.44f).normalized,V(-.06f,-.028f,-1).normalized,raised);
-        var torso=rig.InverseTransformPoint(body.TransformPoint(V(.02f,.13f,.31f)));
-        steelDir=Vector3.Slerp(steelDir,rig.InverseTransformDirection(body.TransformDirection(-Z)),thrust);
-        sword.localPosition=Vector3.Lerp(hip+steel,torso,thrust);
-        sword.localRotation=Quaternion.FromToRotation(Y,steelDir);
-        var onGrip=sword.localPosition-steelDir*(i==0?.106f:0);
-        if(i==0)onGrip=Vector3.Lerp(hip+V(-.29f,0,.3f),onGrip,raised);
-        fist=Vector3.Lerp(onGrip,hip+rest,Ease((t-15.9f)/3));
+        // Bring both hands to the same hilt, pause, then carry the steel with the torso.
+        float gather=Ease((t-6.38f)/2.48f),turnIn=Ease((t-8.62f)/2.54f);
+        float inhale=Ease((t-11.2f)/1.63f)*(1-Ease((t-13.14f)/.29f));
+        float strike=Ease((t-13.12f)/.34f);
+        if(i==0){
+            var hilt=Vector3.Lerp(V(.276f,.255f,.422f),V(.055f,.325f,.435f),gather);
+            hilt=Vector3.Lerp(hilt,V(.086f,.178f+.034f*inhale,.545f+.045f*inhale),turnIn);
+            var point=Vector3.Slerp(V(.17f,-.91f,.38f).normalized,V(.93f,.36f,.14f).normalized,gather);
+            point=Vector3.Slerp(point,V(.235f,-.113f,-.966f).normalized,turnIn);
+            var fixedGrip=rig.InverseTransformPoint(body.TransformPoint(V(.012f,.128f,.307f)));
+            var fixedAxis=rig.InverseTransformDirection(body.TransformDirection(V(.235f,-.113f,-.966f))).normalized;
+            sword.localPosition=Vector3.Lerp(hip+hilt,fixedGrip,strike);
+            sword.localRotation=Quaternion.FromToRotation(Y,Vector3.Slerp(point,fixedAxis,strike));
+            float length=1-.775f*Ease((t-7.48f)/2.45f);
+            edge.localScale=V(1,length,1);edge.localPosition=Y*(.145f*(1-length));
+        }
+        var onGrip=sword.localPosition-sword.localRotation*Y*(i==0?.142f:0);
+        float reach=Ease((t-6.96f)/2.61f);
+        if(i==0)onGrip=Vector3.Lerp(hip+V(-.251f,-.014f,.295f),onGrip,reach);
+        float release=Ease((t-15.66f-i*.42f)/1.94f);
+        fist=Vector3.Lerp(onGrip,hip+rest,release);
+        fist+=V(s*.066f,.055f,.059f)*Sin(PI*release);
         if(t>28&&poseBlend<1&&previousWrist[i].sqrMagnitude>.01f){
             fist=Vector3.Lerp(previousWrist[i],fist,poseBlend);
             blade=Vector3.Slerp(previousAxis[i],blade,poseBlend);
         }
         twins[i].localPosition=fist;
         twins[i].localRotation=Quaternion.FromToRotation(Y,blade);
+        fingerPose[i].SetFloat(ReleaseHand,OpenPalm(i));
+        palms[i].SetPropertyBlock(fingerPose[i]);
     }
 
     const int Locks=25,HairRows=16;

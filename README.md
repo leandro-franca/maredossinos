@@ -2,7 +2,13 @@
 
 [Jogar a 2.28 no navegador](https://leandro-franca.github.io/maredossinos/?v=2.28) com teclado e mouse. Enter inicia o duelo e F4 abre o treino do eclipse.
 
-Demonstração 2.30 para Windows x64. Extraia a pasta inteira do ZIP antes de abrir MareDosSinos.exe. Mantenha as pastas de dados e bibliotecas ao lado do executável.
+Demonstração 2.31 para Windows x64. Extraia a pasta inteira do ZIP antes de abrir MareDosSinos.exe. Mantenha as pastas de dados e bibliotecas ao lado do executável.
+
+## Teste 2.31 para Windows
+
+Pressione F4 e depois Backspace para rever o ritual. A câmera passa de lado para mostrar as mãos no cabo. A Mestra solta os dedos em sequência, recebe os dois fluxos de sangue nas palmas e fecha as mãos enquanto as lâminas se formam. A guarda e os cortes têm novos movimentos de punho e de apoio do braço livre.
+
+No treino, use I e selecione uma sequência de 1 a 5. Tab reduz a velocidade para observar as mãos. H mostra as linhas de contato. A 2.31 mantém as regras de combate da 2.30.
 
 ## Teste 2.30 para Windows
 

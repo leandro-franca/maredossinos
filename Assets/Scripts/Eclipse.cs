@@ -146,6 +146,8 @@ public sealed partial class Duel {
                 +Vector3.Cross(U,towardSun)*(1.34f-.66f*close-1.62f*pull-.26f*reveal)
                 +U*(1.52f-.38f*close-.28f*pull+.44f*reveal);
             float look=EaseScene((t-21.4f)/2.9f)*(1-EaseScene((t-24.5f)/1.6f));
+            float profile=EaseScene((t-7)/4)*(1-EaseScene((t-14)/4));
+            eye+=(towardSun*.89f-Vector3.Cross(U,towardSun)*1.62f+U*.34f)*profile;
             eye+=towardSun*(look*.76f)+U*(look*.135f);
             target+=U*(look*.21f);
             var back=EaseScene((t-26)/1.62f);
@@ -254,6 +256,54 @@ public sealed partial class Duel {
             Stroke(mote,mote+.19f*v,.058f,new Color(.75f,.66f,.57f,.58f*(1-part)));
         }
     }
+    // Draw the liquid in world space between animated sockets, even in slow motion.
+    void BloodForge(int i){
+        float t=SceneTime-i*.33f,hand=i*2-1;
+        var origin=b.art.SourcePoint;
+        var palm=b.art.GripPoint(i);
+        var view=cam.transform.forward;
+        float head=EaseScene((t-16.42f)/2),tail=EaseScene((t-19.1f)/1.58f);
+        if(head>tail){
+            for(int strand=0;strand<2;strand++){
+                Vector3 prev=origin,offset=Vector3.zero;
+                for(int k=0;k<=32;k++){
+                    float u=Lerp(tail,head,k/32f),arch=Sin(PI*u),phase=10*u-5*t+strand*PI;
+                    var point=Vector3.Lerp(origin,palm,u)+arch*(U*(.13f+.064f*Sin(phase)-.28f*u)
+                        +b.T.forward*(.19f+.074f*Cos(phase))+b.T.right*(hand*.045f*Sin(phase)));
+                    float width=(strand==0?.029f:.012f)*(.8f+.25f*Cos(phase*2))*(head-tail);
+                    var across=Vector3.Cross(view,point-prev).normalized*width;
+                    if(k>0){
+                        if(k==1)offset=across;
+                        var color=new Color(1,.005f,.026f,.84f);
+                        CrimsonBand(prev,prev+offset,point,point+across,0,1,color,1,1);
+                        CrimsonBand(prev,prev-offset,point,point-across,0,1,color,1,1);
+                        if(Cos(phase*2)>.6f)Stroke(prev,point,width*.42f,new Color(1,.105f,.054f,1));
+                    }
+                    prev=point;offset=across;
+                }
+            }
+        }
+        float length=b.art.Formation(i);
+        if(length<=.001f)return;
+        var tip=b.art.Edge(i,1.7f);
+        var axis=(tip-b.art.Edge(i,.1f)).normalized;
+        var side=Vector3.Cross(axis,view).normalized;
+        var normal=Vector3.Cross(side,axis);
+        float pulse=1-EaseScene((t-22.29f)/.48f);
+        for(int j=0;j<2;j++){
+            var prev=b.art.Edge(i,.1f);
+            for(int k=1;k<=30;k++){
+                float u=k/30f,theta=hand*(u*14-t*6)+j*PI;
+                var point=b.art.Edge(i,.1f+1.6f*u)+(side*Cos(theta)+normal*Sin(theta))
+                    *(.082f*Sin(PI*u)*pulse*Min(1,length*4));
+                Stroke(prev,point,.016f,new Color(1,.015f,.052f,pulse));
+                prev=point;
+            }
+        }
+        float glint=pulse*(.034f+.094f*EaseScene((t-22.04f)/.25f));
+        Stroke(tip-side*glint,tip+side*glint,.024f,new Color(1,.26f,.13f,pulse*2));
+        Stroke(tip-axis*glint,tip+axis*glint,.057f,new Color(1,.015f,.04f,pulse));
+    }
     void NightFX(){
         if(!ritual&&!final)return;
         MoonDust();
@@ -269,8 +319,11 @@ public sealed partial class Duel {
                 Stroke(v,v+(v-sunPoint)*(.13f+.11f*Sin(i*7+Time.time)),.4f,new Color(.42f,.61f,1,.23f*intensity));
             }
         }
-        if(SceneTime>18.8f){
+        if(ritual&&SceneTime>16&&SceneTime<23.5f)
+            for(int i=0;i<2;i++)BloodForge(i);
+        if(SceneTime>19.21f){
             for(int i=0;i<2;i++){
+                if(b.art.Formation(i)<.001f)continue;
                 var a=b.art.Edge(i,.12f);var tip=b.art.Edge(i,1.69f);
                 var red=new Color(1,.001f,.005f,1.46f);
                 Stroke(a,tip,.035f,red);
@@ -278,14 +331,6 @@ public sealed partial class Duel {
                 Stroke(a,tip,.058f,new Color(.89f,.008f,.015f,.27f+.29f*glow));
                 float gleam=Repeat((float)now*1.17f+i*.51f,1);
                 Stroke(Vector3.Lerp(a,tip,gleam),Vector3.Lerp(a,tip,Min(1,gleam+.14f)),.016f,new Color(1,.28f,.17f,1.5f));
-                if(ritual){
-                    var source=b.T.position+U*1.03f+b.T.forward*.29f;
-                    for(int k=0;k<19;k++){
-                        float q=Repeat(k*.16f+SceneTime*.62f,1);
-                        var z=Vector3.Lerp(source,a,q)+Vapor(k,q)*(.102f*Sin(q*PI));
-                        Stroke(z,z+U*.043f,.017f,new Color(1,.002f,.009f,Sin(q*PI)));
-                    }
-                }
                 Stroke(a,tip,.085f,new Color(.95f,.002f,.007f,.25f));
                 if(final&&family>=0&&Abs((float)(b.hit-now))<.18f&&(beat.side==0||beat.side==i*2-1)){
                     TraceCrimson(i,a,tip);
