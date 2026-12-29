@@ -148,7 +148,7 @@ public sealed partial class Duel : MonoBehaviour {
         if(k.cKey.wasPressedThisFrame){
             portraitLens=!portraitLens;
             if(portraitLens)originalView=false;
-            Message(portraitLens?(locked?"CÂMERA DO POENTE":"FIXE O ALVO PARA A CÂMERA DO POENTE"):"CÂMERA PADRÃO",1);
+            Message(portraitLens?(locked?"CÂMERA DO POENTE   /   "+cameraSlot:"FIXE O ALVO PARA A CÂMERA DO POENTE"):"CÂMERA PADRÃO",1);
         }
         if(k.f3Key.wasPressedThisFrame)debug=!debug;
         int selected=k.f6Key.wasPressedThisFrame?DrawCut:k.f7Key.wasPressedThisFrame?Sweep:k.f8Key.wasPressedThisFrame?Quake:0;
@@ -337,7 +337,7 @@ public sealed partial class Duel : MonoBehaviour {
         NightFrame();b.art.VeilProgress=Unveil;b.model.ShowEyes(Unveil>.49f);
         PresentFight();UpdateWave();drift.Tick(this);silt.Tick(this);
         bool wide=locked&&!originalView;
-        int view=wide&&!portraitLens?cameraSlot:5;
+        int view=wide?cameraSlot:5;
         float factor=view<=5?.20f*view:view==6?.32f:1;
         float orbit=Lerp(38,15,SmoothStep(0,1,InverseLerp(3,8,Distance)));
         float lens=wide?yaw-orbit*factor:yaw;

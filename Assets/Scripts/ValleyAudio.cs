@@ -61,7 +61,7 @@ public sealed partial class Duel {
         if(!foley)return;
         veilHeard=false;contactIndex=0;
         System.Array.Clear(stepUp,0,4);previousFootfall[0]=previousFootfall[1]=-5;
-        soundedPhase=0;soundedEnd=false;lastThreat=-1;
+        soundedPhase=FirstStage;soundedEnd=false;lastThreat=-1;
         foley.Stop();
         for(int j=0;j<2;j++){
             travel[j]=0;offGround[j]=false;strideOrigin[j]=pair[j].T.position;

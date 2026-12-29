@@ -13,6 +13,6 @@ public static class Edition {
 #else
     public static readonly int Level=300;
 #endif
-    public static string Number=>Level==300?"2.29":"0."+Level;
+    public static string Number=>Level==300?"2.30":"0."+Level;
 }
 }

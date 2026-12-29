@@ -4,15 +4,18 @@ using static UnityEngine.Mathf;
 namespace MareDosSinos {
 public sealed partial class Duel {
     static readonly bool showAssists=false;
-    int cameraSlot=5;
+    int cameraSlot=3;
     void SelectView(Keyboard k){
         int slot=k.digit1Key.wasPressedThisFrame?1:k.digit2Key.wasPressedThisFrame?2:
             k.digit3Key.wasPressedThisFrame?3:k.digit4Key.wasPressedThisFrame?4:
             k.digit5Key.wasPressedThisFrame?5:k.digit6Key.wasPressedThisFrame?6:k.digit7Key.wasPressedThisFrame?7:0;
-        if(slot==0)return;
-        cameraSlot=slot;originalView=portraitLens=false;lensBlend=0;
+        if(slot!=0)ApplyView(slot);
+    }
+    void ApplyView(int slot){
+        cameraSlot=slot;originalView=false;
+        if(!portraitLens)lensBlend=0;
         if(!locked){locked=true;yaw=Bearing;}
-        Message(slot==6?"6   SOBRE O OMBRO":slot==7?"7   DUELO AMPLO":"CÂMERA   "+slot+" / 5",1);
+        Message(portraitLens?"POENTE   /   "+slot:slot==6?"6   SOBRE O OMBRO":slot==7?"7   DUELO AMPLO":"CÂMERA   "+slot+" / 5",1);
     }
     bool opening,title,help,quiet;
     Texture2D shadeRamp;

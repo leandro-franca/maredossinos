@@ -2,7 +2,15 @@
 
 [Jogar a 2.28 no navegador](https://leandro-franca.github.io/maredossinos/?v=2.28) com teclado e mouse. Enter inicia o duelo e F4 abre o treino do eclipse.
 
-Demonstração 2.29 para Windows x64. Extraia a pasta inteira do ZIP antes de abrir MareDosSinos.exe. Mantenha as pastas de dados e bibliotecas ao lado do executável.
+Demonstração 2.30 para Windows x64. Extraia a pasta inteira do ZIP antes de abrir MareDosSinos.exe. Mantenha as pastas de dados e bibliotecas ao lado do executável.
+
+## Teste 2.30 para Windows
+
+Com o alvo travado, pressione 3 e depois C para testar a Câmera do Poente. Troque a perspectiva de 1 a 5 sem sair dela. Pressione C de novo para comparar. A perspectiva inicial é a 3. No treino F4 as teclas de 1 a 5 selecionam os golpes.
+
+Use V na tela inicial para selecionar Sávio e Enter para jogar. A primeira barra tem 300 HP. A Mestra tira a venda ao chegar a 150 HP ou menos, assim que estiver livre para a animação. A postura máxima passa de 150 para 250. O Saque do Poente fica disponível desde o início. Na segunda fase, ela também pode avançar com o corte após o dash. A aproximação desse corte está 10% mais lenta.
+
+O eclipse do modo Sávio continua com 350 HP e 300 de postura. O modo Original continua com três fases antes do eclipse.
 
 ## Versão 2.29 para Windows
 
@@ -20,7 +28,7 @@ A Mestra troca o apoio dos pés entre cortes, abre os ombros ao formar as duas e
 
 ## Eclipse Carmesim
 
-Enter inicia o duelo. V alterna entre Original e Sávio. Após a terceira fase, a Mestra recupera toda a vida (250 ou 350). A protagonista mantém vida, frascos, stamina e postura. Espaço pula a cena. A morte no duelo reinicia o confronto completo.
+Enter inicia o duelo. V alterna entre Original e Sávio. Ao esgotar a primeira barra, a Mestra recupera toda a vida (250 ou 350). A protagonista mantém vida, frascos, stamina e postura. Espaço pula a cena. A morte no duelo reinicia o confronto completo.
 
 Dano direto desconta apenas vida. Bloquear afeta postura. No ataque rasteiro e no impacto no chão, pule ou saia da área antes do contato. Os quadros de invulnerabilidade do dash não anulam o contato com o chão.
 

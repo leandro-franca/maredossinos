@@ -105,8 +105,8 @@ public sealed partial class Duel {
             Finial(281,H-65,-1);Finial(1319,H-65,1);
             Scabbard(588,H-45,424,5,b.posture/MasterGuard,Meadow.Tint("E2A342"));
             if(!training&&!final){
-                for(int i=0;i<2;i++){
-                    float marker=286+1028*(i==0?.7f:.4f);
+                for(int i=0;i<(Savio?1:2);i++){
+                    float marker=286+1028*(Savio?.5f:i==0?.7f:.4f);
                     Box(marker,H-71,1.5f,13,edgeGold);
                     Facet(marker,H-75,4);
                 }

@@ -82,7 +82,7 @@ public sealed partial class Duel {
     }
     void EnterNight(){
         p.T.gameObject.SetActive(true);StageActors(1);ritual=false;final=engaged=true;nightStart=now;
-        b.hp=b.maxHp;b.posture=0;p.posture=savedPosture;p.regen=now+.3;
+        b.hp=b.maxHp=MasterHealth;b.posture=0;p.posture=savedPosture;p.regen=now+.3;
         balance=remainingEnergy;recoverAt=now+.3;
         b.stun=p.stun=b.block=p.block=-100;chain=0;
         ClearGuard();events.Clear();guardHeld=Mouse.current?.rightButton.isPressed??false;

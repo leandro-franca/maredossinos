@@ -7,26 +7,33 @@ public sealed partial class Duel {
     bool Savio=>savio&&!training;
     bool FastApproach=>Stage==2||Savio&&Stage==1;
     bool FinalRush=>Savio&&Stage==2;
-    bool BellAllowed=>!FinalRush;
-    double SequenceGap=>Savio?(Stage==0?.79:Stage==1?.33:.055):(Stage==0?.79:Stage==1?.54:.288);
-    double AfterSpecial(double normal)=>!Savio||Stage==0?normal:Stage==1?.24:.065;
+    double SequenceGap=>Savio?(FinalRush?.19:.33):(Stage==0?.79:Stage==1?.54:.288);
+    double AfterSpecial(double normal)=>!Savio?normal:FinalRush?.16:.24;
 
     // Ranges refer to the start of the tell, not the sword's contact radius.
     static readonly (int style,int phase,float reach)[] closers={
-        (Sweep,0,6.6f),(Quake,1,8.4f),(DrawCut,2,18f)
+        (Sweep,0,6.6f),(Quake,1,8.4f),(DrawCut,1,18f)
     };
     readonly System.Random decisions=new System.Random();
-    int MasterHealth=>Savio?350:250;
-    float MasterGuard=>!Savio||Stage==0?100:Stage==1?150:300;
+    // Stage is the tactical profile. Savio starts on the middle profile.
+    int FirstStage=>Savio?1:0;
+    int StageFor(int hp)=>training?0:Savio?(hp*2<=b.maxHp?2:1):
+        hp*10<=b.maxHp*4?2:hp*10<=b.maxHp*7?1:0;
+    int MasterHealth=>!Savio?250:final?350:300;
+    float MasterGuard=>!Savio?100:final?300:Stage==2?250:150;
     float PosturePercent=>b.posture*100/MasterGuard;
     void SwitchDuel(){
         float fraction=b.posture/MasterGuard;
         int oldMax=b.maxHp;
         savio=!savio;
         b.maxHp=MasterHealth;
-        // Preserve the current phase even if rounding lands exactly on a threshold.
-        int floor=Stage==0?b.maxHp*7/10+1:Stage==1?b.maxHp*4/10+1:1;
-        b.hp=Max(floor,RoundToInt((float)b.hp*b.maxHp/oldMax));
+        b.hp=Clamp(RoundToInt((float)b.hp*b.maxHp/oldMax),1,b.maxHp);
+        if(!final){
+            int previous=Stage;
+            SetStage(StageFor(b.hp));
+            if(Stage<2)revealQueued=revealing=false;
+            else if(previous<2)revealQueued=true;
+        }
         b.posture=fraction*MasterGuard;
         ResetPursuit();
     }
@@ -43,10 +50,11 @@ public sealed partial class Duel {
         var cut=forms[form].steps[0];
         rushOrigin=b.T.position;committed=false;
         // Longer crossings need extra travel time. The last 120 ms never track.
-        double delay=cut.ms*.001+Max(0,Distance-7.5f)/24;
+        double travel=cut.ms*.001-Commit+Max(0,Distance-7.5f)/24;
+        double delay=Commit+travel/.90;
         b.Strike(now,cut.cut,delay,.28);
         combo=0;retreat=sprintLeft=flightTime=0;counterUntil=-1;
-        burstWait=.78f;next=b.end+SequenceGap;
+        burstWait=1.1f;next=b.end+SequenceGap;
         exchanges++;untilDraw--;groundWait--;
         if(foley)foley.PlayOneShot(cues[3],.32f);
     }
@@ -72,7 +80,7 @@ public sealed partial class Duel {
     void TrackSpecial(int style){
         if(!Savio)return;
         lastCloser=style;
-        closeWait=Stage==0?3.9f:Stage==1?3.25f:2.25f;
+        closeWait=FinalRush?2.7f:3.25f;
     }
     int PickCloser(float distance,float chance,float choice){
         float probability=Lerp(.26f,.81f,InverseLerp(3,7,distance));

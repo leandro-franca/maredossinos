@@ -163,39 +163,56 @@ public sealed partial class Duel {
             Assert(!b.pending&&b.hp==150&&p.hp==55,"single draw, no siphon");
         }
         Debug.Log("Mare09 exchanges OK");
-        savio=true;
-        for(int phase=0;phase<3;phase++){
-            ResetFight();SetStage(phase);
-            Assert(Savio&&BellAllowed==(phase<2),"phase rules");
-            untilBell=0;Assert((ChooseForm()==BellForm)==(phase<2),"bell form gating");
-            for(int roll=0;roll<100;roll++){
-                int move=PickCloser(5,0,roll*.01f);
-                Assert(move==Sweep||phase>=1&&move==Quake||phase==2&&move==DrawCut,"closer gate");
+        foreach(bool mode in new[]{false,true}){
+            savio=mode;ResetFight();
+            portraitLens=true;
+            float previous=0;
+            for(int slot=1;slot<=5;slot++){
+                ApplyView(slot);Animate();
+                float side=Mathf.Abs(Mathf.DeltaAngle(yaw,cam.transform.eulerAngles.y));
+                Assert(locked&&portraitLens&&cameraSlot==slot&&side>previous,"Poente perspective "+slot+" "+side);
+                previous=side;
             }
+            portraitLens=false;ApplyView(3);Animate();
+        }
+        savio=true;ResetFight();
+        Assert(Stage==1&&SequenceGap==.33&&!FinalRush&&Unveil==0,"opening");
+        Assert(Approach(.3f,6,true,false)>8,"opening speed");
+        closeWait=1;next=now;Think(.01f);Assert(!RushCut,"no opening dash");
+        ResetFight();b.hp=151;Progress();Assert(!revealQueued&&Unveil==0&&MasterGuard==150,"above half");
+        b.hp=150;Progress();Assert(revealQueued&&MasterGuard==250,"at half");
+        Think(.01f);Assert(revealing,"start reveal at half");
+        now+=.72;Think(.01f);Progress();Assert(!revealing&&!revealQueued&&Unveil==1,"single reveal");
+        for(int phase=1;phase<=2;phase++){
+            ResetFight();SetStage(phase);
+            untilBell=0;Assert(ChooseForm()==BellForm,"bell available");
+            untilBell=2;
+            foreach(int expected in new[]{0,1,2,3,4,5,6,8}){
+                bool found=false;
+                for(exchanges=0;exchanges<10;exchanges++)found|=ChooseForm()==expected;
+                Assert(found,"moveset "+expected);
+            }
+            Assert(PickCloser(5,0,0)==Sweep&&PickCloser(5,0,.5f)==Quake&&PickCloser(5,0,.99f)==DrawCut,"all closers");
             Assert(PickCloser(3.2f,.5f,0)==-1&&PickCloser(6,.5f,0)==Sweep,"distance bias");
             b.T.position=p.T.position+F*1.7f;b.T.forward=-F;
-            next=now;untilBell=2;untilDraw=0;groundWait=0;nextGround=Quake;
-            Think(.016f);
-            int expected=phase==0?Sweep:phase==1?Quake:DrawCut;
-            Assert(b.pending&&b.style==expected,"rotation unlock "+phase);
+            next=now;untilDraw=0;groundWait=0;nextGround=Quake;
+            Think(.016f);Assert(b.pending&&b.style==DrawCut,"draw phase "+phase);
         }
-        ResetFight();SetStage(1);
-        Assert(Approach(.3f,6,true,false)>8,"second phase speed");
         ResetFight();SetStage(2);heal=now;closeWait=1;next=now;
-        for(int i=0;i<22;i++){now+=.01;Think(.01f);}
+        for(int i=0;i<25;i++){now+=.01;Think(.01f);}
         Assert(Distance<2.2f&&p.hp==100,"rush while healing "+Distance+" "+form+" "+b.pending);
-        Assert(SequenceGap<.1,"final pressure");
+        Assert(SequenceGap>.1&&SequenceGap<.33,"moderate pressure");
         training=true;Assert(!Savio,"training untouched");training=false;
         foreach(bool mode in new[]{false,true}){
             savio=mode;ResetFight();
-            int hpMax=mode?350:250;
+            int hpMax=mode?300:250;
             Assert(b.hp==hpMax&&b.maxHp==hpMax,"mode health");
-            foreach(int hp in new[]{hpMax,hpMax*7/10+1,hpMax*7/10,hpMax*4/10+1,hpMax*4/10}){
+            for(int hp=hpMax;hp>0;hp--){
                 b.hp=hp;Progress();
-                Assert(Stage==(hp>hpMax*7/10?0:hp>hpMax*4/10?1:2),"phase change");
-                Assert(MasterGuard==(!mode||Stage==0?100:Stage==1?150:300),"guard cap");
+                Assert(Stage==(mode?(hp>150?1:2):hp>175?0:hp>100?1:2),"phase change");
+                Assert(MasterGuard==(!mode?100:Stage==1?150:250),"guard cap");
             }
-            for(int phase=0;phase<3;phase++){
+            for(int phase=FirstStage;phase<3;phase++){
                 ResetFight();SetStage(phase);
                 Pressure(b,MasterGuard-1);Assert(b.stun<now,"early break");
                 Pressure(b,1);Assert(b.stun>now&&b.posture==0,"exact break");
@@ -212,9 +229,9 @@ public sealed partial class Duel {
                 else Assert(b.hp==hpMax-13&&b.posture==25&&b.regen==regen,"clean hit "+scenario);
             }
         }
-        savio=true;ResetFight();b.hp=140;SetStage(2);b.posture=210;
+        savio=true;ResetFight();b.hp=120;SetStage(2);b.posture=175;
         SwitchDuel();Assert(b.hp==100&&b.posture==70&&MasterGuard==100,"original switch");
-        SwitchDuel();Assert(b.hp==140&&b.posture==210&&MasterGuard==300,"Savio switch");
+        SwitchDuel();Assert(b.hp==120&&b.posture==175&&MasterGuard==250,"Savio switch");
         int cases=0;
         foreach(int fps in new[]{30,60,165})
         foreach(float distance in new[]{3.5f,6f,10f})
@@ -224,6 +241,7 @@ public sealed partial class Duel {
             p.T.position=-F*4;b.T.position=p.T.position+F*distance;b.T.forward=-F;
             next=now;closeWait=1;float step=1f/fps;
             Think(step);Assert(RushCut&&b.pending&&b.style==(reverse?0:1),"rush choice");
+            Assert(b.hit-b.start>forms[form].steps[0].ms*.001,"slower rush");
             Vector3 originPoint=b.T.position;
             for(int frame=1;now<b.hit;frame++){
                 double clock=System.Math.Min(b.hit,b.start+frame*step);

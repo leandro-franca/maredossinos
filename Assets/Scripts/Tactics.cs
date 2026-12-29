@@ -104,7 +104,7 @@ public sealed partial class Duel {
         b.model.Dye(InitialRobe);
     }
     void Progress(){
-        int phase=training?0:b.hp*10<=b.maxHp*4?2:b.hp*10<=b.maxHp*7?1:0;
+        int phase=StageFor(b.hp);
         if(phase>Stage){
             SetStage(phase);
             if(phase==2 && !Done)revealQueued=true;
@@ -128,7 +128,7 @@ public sealed partial class Duel {
     string TacticLabel=>final?AttackName:(Stage==0?"Estudo":Stage==1?"Disputa":"Pressão")+"   /   "+(b.pending?forms[form].title:sprintLeft>0?"Corrida":"Em guarda");
     void ResetTactics(){
         groundWait=2;nextGround=Sweep;waveTime=-100;
-        untilDraw=1;untilBell=2;restUntil=-50;duelStart=now;exchanges=form=blocks=0;aggression=passive=retreat=0;observedHeal=counterUntil=-1;SetStage(0);
+        untilDraw=1;untilBell=2;restUntil=-50;duelStart=now;exchanges=form=blocks=0;aggression=passive=retreat=0;observedHeal=counterUntil=-1;SetStage(FirstStage);
     }
     bool TryCounter(double t){
         if(revealing||Stage==0||aggression<1.8f||PosturePercent>74||++blocks%2!=0||
@@ -136,14 +136,20 @@ public sealed partial class Duel {
         b.parried=p.deflected=t;b.block=t+.16;counterUntil=t+.62;next=t+.19;combo=0;
         Impact(true,false);Message("A MESTRA APAROU",.42);Pressure(p,16);return true;
     }
+    static readonly int[] savioOpening={2,0,4,1,6,3,8,5};
+    static readonly int[] savioPressure={11,4,1,9,8,0,2,5,3,6};
     int ChooseForm(){
-        if(BellAllowed&&untilBell<=0)return BellForm;
+        if(untilBell<=0)return BellForm;
         if(now<counterUntil)return 7;
         if(Stage==0)return new[]{0,1,3,5}[exchanges%4];
         if(Stage==2&&retreat>.42f)return 9;
         if(chain>=3&&form!=4&&form!=8)return exchanges%2==0?4:8;
         if(aggression>2.25f&&form!=5)return 5;
         if(passive>1.6f&&form!=2)return Stage==2?11:2;
+        if(Savio){
+            var pool=FinalRush?savioPressure:savioOpening;
+            return pool[exchanges%pool.Length];
+        }
         return Stage==1?new[]{2,4,6,8,5}[exchanges%5]:new[]{11,4,9,8,2,5,6}[exchanges%7];
     }
     float LungeSpeed=>!FastApproach?1.65f:b.style==Bell?3.5f:b.style==2?4.1f:!training&&(form==6||form==9)?4.65f:2.3f;
@@ -176,10 +182,10 @@ public sealed partial class Duel {
         if(Pursue(dt,sees))return;
         bool punish=!training&&observedHeal>=0&&now-observedHeal>=.22&&now<heal+.69;
         if(now>=next && sees && !punish && Distance<=3.85f &&
-           (training?drawPractice:(!Savio||Stage==2)&&combo==0&&untilDraw<=0&&(!BellAllowed||untilBell>0)&&now>=counterUntil)){
+           (training?drawPractice:combo==0&&untilDraw<=0&&untilBell>0&&now>=counterUntil)){
             StartDraw();return;
         }
-        int chosen=training?practice:Savio&&Stage==0?Sweep:nextGround;
+        int chosen=training?practice:nextGround;
         if(GroundAttack(chosen)&&sees&&!punish&&now>=next&&Distance<=(chosen==Sweep?2.25f:5.5f)
            &&(training||combo==0&&groundWait<=0&&now>=counterUntil&&form!=DrawForm)){
             StartGround(chosen);return;
@@ -207,10 +213,10 @@ public sealed partial class Duel {
         var steps=forms[form].steps;
         var step=steps[combo++];
         bool last=combo==steps.Length;
-        double recovery=form==BellForm?BellRecovery:last?(FinalRush?.32:.47):.14;
+        double recovery=form==BellForm?BellRecovery:last?(FinalRush?.39:.47):.14;
         b.Strike(now,step.cut,step.ms*.001,recovery);
         next=b.end+(last&&form!=BellForm?SequenceGap:0);
-        if(last&&BellAllowed)untilBell=form==BellForm?3:untilBell-1;
+        if(last)untilBell=form==BellForm?(FinalRush?5:3):untilBell-1;
         if(last){combo=0;exchanges++;untilDraw--;groundWait--;}
     }
 }

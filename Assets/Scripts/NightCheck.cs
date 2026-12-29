@@ -36,7 +36,7 @@ public sealed partial class Duel {
                 now=b.hit;Resolve(b,p);Check((p.hp==100)==escape&&p.posture==39,"area "+attack);
             }
             for(int k=0;k<5;k++){
-                PracticeNight(false);Check(b.hp==(variant?350:250),"hp");
+                PracticeNight(false);Check(b.hp==(variant?350:250)&&MasterGuard==(variant?300:100),"eclipse unchanged");
                 family=k;
                 for(int i=0;i<scores[k].Length;i++){
                     Schedule(i);now=b.hit-.13;MoveNight(now);Animate();
@@ -73,7 +73,7 @@ public sealed partial class Duel {
         }
         foreach(bool mode in new[]{false,true}){
             savio=mode;ResetFight();
-            for(int phase=0;phase<3;phase++){
+            for(int phase=FirstStage;phase<3;phase++){
                 SetStage(phase);
                 Check(b.art.NightTone==Meadow.Tint(InitialRobe).linear,"robe "+phase);
             }
@@ -94,7 +94,7 @@ public sealed partial class Duel {
             StartGround(Sweep);now=b.hit-.29;TryDodge(now,-F);now=b.hit;Resolve(b,p);
             Check(p.hp==100,"exit via dash");
         }
-        ResetFight();Check(!final&&!ritual&&!lab&&blueHour==0&&b.hp==350,"reset");
+        ResetFight();Check(!final&&!ritual&&!lab&&blueHour==0&&b.hp==300,"reset");
         Debug.Log("Eclipse checks OK "+count);
     }
 }
